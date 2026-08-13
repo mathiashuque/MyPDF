@@ -5,7 +5,7 @@ import { MergePdfWorkspace } from "@/components/pdf/merge-pdf-workspace"
 export const metadata: Metadata = {
   title: "Merge PDF — Combine PDF Files Online | PDF Tools",
   description:
-    "Merge multiple PDF files into one document. Reorder files before combining, then download the result. Processing happens entirely in your browser.",
+    "Merge multiple PDF files into one document. Reorder files before combining, then download the result.",
 }
 
 export default function MergePdfPage() {
@@ -15,8 +15,10 @@ export default function MergePdfPage() {
         <h1 className="text-2xl font-semibold">Merge PDF</h1>
         <p className="text-muted-foreground text-sm">
           Combine multiple PDF files into a single document. Add your files,
-          arrange them in the order you want, and merge — everything happens
-          locally in your browser, so your documents are never uploaded.
+          arrange them in the order you want, and merge. Your files are sent to
+          this app for processing and are discarded immediately after the merged
+          PDF is returned — they are not stored. Keep this page open until your
+          download begins; this version is best suited to small files.
         </p>
       </div>
       <MergePdfWorkspace />

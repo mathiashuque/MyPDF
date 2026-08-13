@@ -5,7 +5,7 @@ import { useDropzone, type FileRejection } from "react-dropzone"
 import { ArrowDown, ArrowUp, Loader2, UploadCloud, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { mergePdfFiles, PdfMergeError } from "@/lib/pdf/merge"
+import { ApiClientError, mergePdfsRequest } from "@/lib/api/pdf-client"
 import { cn, formatFileSize } from "@/lib/utils"
 import {
   MAX_PDF_FILE_SIZE_BYTES,
@@ -105,12 +105,9 @@ export function MergePdfWorkspace() {
     setErrors([])
 
     try {
-      const mergedBytes = await mergePdfFiles(
+      const blob = await mergePdfsRequest(
         selectedFiles.map((entry) => entry.file)
       )
-      const blob = new Blob([new Uint8Array(mergedBytes)], {
-        type: PDF_MIME_TYPE,
-      })
       const url = URL.createObjectURL(blob)
       const link = document.createElement("a")
       link.href = url
@@ -122,7 +119,7 @@ export function MergePdfWorkspace() {
       setStatus("success")
     } catch (error) {
       const message =
-        error instanceof PdfMergeError
+        error instanceof ApiClientError
           ? error.message
           : "The PDFs could not be merged. Please check the selected files."
       setErrors([message])

@@ -1,8 +1,10 @@
 import { z } from "zod"
 
-export const MAX_PDF_FILE_SIZE_BYTES = 50 * 1024 * 1024 // 50 MB per file
+import { MAX_PDF_FILE_BYTES, PDF_MIME_TYPE } from "@/lib/pdf/limits"
 
-export const PDF_MIME_TYPE = "application/pdf"
+export const MAX_PDF_FILE_SIZE_BYTES = MAX_PDF_FILE_BYTES
+
+export { PDF_MIME_TYPE }
 
 export const pdfFileSchema = z
   .instanceof(File)

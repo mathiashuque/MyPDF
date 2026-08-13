@@ -16,7 +16,7 @@ The first version should focus on:
 - Individual tool pages
 - Drag-and-drop file uploads
 - Client-side PDF processing where practical
-- A clean architecture that can later support server-side processing, authentication, subscriptions, and AI features
+- A clean architecture for browser-first PDF tools, with optional short-lived Vercel Route Handlers for small synchronous requests
 
 ---
 
@@ -24,20 +24,18 @@ The first version should focus on:
 
 The product model is inspired by iLovePDF's approach of grouping many document utilities into a single interface.
 
-Typical categories include:
+Portfolio categories include:
 
 - Organize PDF
 - Optimize PDF
 - Convert to/from PDF
 - Edit PDF
-- PDF Security
-- PDF Intelligence / AI
+- PDF Security (basic, browser-compatible operations only)
 
-Examples of tools that can eventually be supported:
+The portfolio can support these tools:
 
 - Merge PDF
 - Split PDF
-- Compress PDF
 - Rotate PDF
 - Remove pages
 - Extract pages
@@ -46,12 +44,7 @@ Examples of tools that can eventually be supported:
 - PDF to JPG
 - Add watermark
 - Add page numbers
-- Protect PDF
-- Unlock PDF
-- Edit PDF
-- OCR PDF
-- PDF summarizer
-- PDF to Markdown
+- Basic PDF editing and page organization
 
 The MVP does **not** need to implement all of these immediately.
 
@@ -89,8 +82,6 @@ The initial landing page should contain:
 - Top navigation
 - Logo / project name
 - "All PDF Tools" navigation item
-- Optional pricing link
-- Optional login/signup buttons
 - Hero section
 - Main tools grid
 - Category filters
@@ -114,14 +105,9 @@ Start with PDF operations that are realistic to implement inside the browser:
 
 After the application foundation is stable, add:
 
-- Compress PDF
 - PDF to JPG
-- Protect PDF
-- Unlock PDF
 - PDF editor
-- OCR
-- Office file conversions
-- AI tools
+- Additional browser-compatible tools
 
 ---
 
@@ -134,7 +120,6 @@ Suggested routes:
 ├── /tools
 ├── /merge-pdf
 ├── /split-pdf
-├── /compress-pdf
 ├── /rotate-pdf
 ├── /remove-pages
 ├── /extract-pages
@@ -142,9 +127,6 @@ Suggested routes:
 ├── /pdf-to-jpg
 ├── /watermark-pdf
 ├── /page-numbers
-├── /pricing
-├── /login
-├── /signup
 ├── /privacy
 └── /terms
 ```
@@ -276,12 +258,13 @@ Download
 
 ### pdf-lib
 
-Use **pdf-lib** for many client-side PDF operations.
+Use **pdf-lib** for PDF operations, either client-side or inside a short-lived
+Vercel Route Handler, depending on the tool.
 
 Good use cases:
 
-- Merge PDFs
-- Split PDFs
+- Merge PDFs (implemented via a Route Handler)
+- Split PDFs (implemented via a Route Handler)
 - Copy pages
 - Remove pages
 - Rotate pages
@@ -291,9 +274,13 @@ Good use cases:
 - Create PDFs from images
 - Basic metadata changes
 
-Whenever practical, process files **locally in the user's browser**.
+Prefer local browser processing when practical, since it avoids sending
+document contents to the server at all. When a tool's logic is better owned
+by a typed API boundary (as with Merge and Split), keep the Route Handler
+synchronous, in-memory, and stateless: the document exists only for the
+duration of the request and is never persisted.
 
-Advantages:
+Advantages of local browser processing:
 
 - Better privacy
 - Less backend cost
@@ -326,38 +313,13 @@ PDF.js
 
 ---
 
-## 8. Operations That May Require a Backend
+## 8. Portfolio Scope and Platform Boundaries
 
-Some PDF operations are difficult or unreliable to implement entirely in the browser.
+This is a browser-first portfolio project deployed as a single Next.js application on Vercel. Do not introduce a separate backend, database, object storage, queue, worker, account system, or payment system.
 
-Examples:
+Supported operations must complete in the user's browser or, when a server request is genuinely useful, inside one short-lived Vercel Route Handler while the request is open.
 
-- High-quality PDF compression
-- OCR
-- Word to PDF
-- Excel to PDF
-- PowerPoint to PDF
-- PDF to Word
-- PDF to Excel
-- HTML to PDF
-- Advanced PDF repair
-- Large-file processing
-- AI document analysis
-
-These should be treated as a later backend-processing layer.
-
-Possible technologies:
-
-- Next.js Route Handlers for lightweight jobs
-- Separate Node.js processing service
-- Python processing service if needed
-- Docker workers
-- Redis
-- BullMQ
-- S3-compatible object storage
-- PostgreSQL
-
-Potential document-processing tools can be researched separately for each conversion type.
+Keep the scope to predictable, small-to-medium document operations. Exclude advanced PDF repair, durable processing history, resumable or asynchronous jobs, large-file/batch processing, and native Office-file conversions.
 
 ---
 
@@ -382,140 +344,7 @@ Next.js Application
 
 This architecture is enough for the first useful version.
 
-### Future Architecture
-
-```text
-Browser
-   │
-   ▼
-Next.js
-   │
-   ├── Authentication
-   ├── API
-   └── Job creation
-          │
-          ▼
-        Redis
-          │
-          ▼
-      Job Workers
-          │
-          ├── PDF processing
-          ├── OCR
-          ├── File conversion
-          └── AI processing
-          │
-          ▼
-    Object Storage
-```
-
----
-
-## 10. Data Model
-
-The first client-only version may not require a database.
-
-Once accounts, history, subscriptions, or background jobs are added, introduce PostgreSQL.
-
-Potential entities:
-
-### User
-
-```text
-id
-email
-name
-plan
-createdAt
-updatedAt
-```
-
-### ProcessingJob
-
-```text
-id
-userId
-tool
-status
-inputFiles
-outputFiles
-createdAt
-completedAt
-expiresAt
-```
-
-### Subscription
-
-```text
-id
-userId
-provider
-providerCustomerId
-providerSubscriptionId
-plan
-status
-currentPeriodEnd
-```
-
-Recommended database layer:
-
-- PostgreSQL
-- Prisma or Drizzle ORM
-
----
-
-## 11. Authentication
-
-Authentication is optional for the MVP.
-
-A guest should ideally be able to use basic PDF tools without creating an account.
-
-Later, accounts could provide:
-
-- Larger file limits
-- Processing history
-- Saved workflows
-- Cloud files
-- Premium tools
-- Higher processing limits
-
-Possible solutions:
-
-- Auth.js
-- Clerk
-- Supabase Auth
-
----
-
-## 12. Payments
-
-Payments should be a later phase.
-
-Potential implementation:
-
-- Stripe
-
-Possible plans:
-
-```text
-Free
-- Basic tools
-- Smaller file limits
-- Limited daily processing
-
-Pro
-- Larger files
-- Batch processing
-- Premium tools
-- No advertisements
-- Faster server processing
-```
-
-Do not build payments before the core PDF experience works well.
-
----
-
-## 13. Design Direction
+## 10. Design Direction
 
 The interface should be inspired by the usability of PDF utility websites without directly copying another site's exact design.
 
@@ -561,7 +390,7 @@ The entire card should be clickable.
 
 ---
 
-## 14. Responsive Design
+## 11. Responsive Design
 
 The app must work well on:
 
@@ -583,7 +412,7 @@ Keep upload interfaces especially simple on mobile.
 
 ---
 
-## 15. Tool Configuration
+## 12. Tool Configuration
 
 Avoid hardcoding every tool card directly into JSX.
 
@@ -624,7 +453,7 @@ This makes it easy to:
 
 ---
 
-## 16. Suggested Project Structure
+## 13. Suggested Project Structure
 
 ```text
 src/
@@ -690,7 +519,7 @@ The exact structure can evolve as the project grows.
 
 ---
 
-## 17. Reusable Tool Page Layout
+## 14. Reusable Tool Page Layout
 
 Most PDF tools should share the same visual structure.
 
@@ -719,7 +548,7 @@ Create a reusable `ToolShell` or `ToolLayout` component so every tool feels cons
 
 ---
 
-## 18. State Management
+## 15. State Management
 
 For the MVP, prefer:
 
@@ -743,7 +572,7 @@ A small state machine approach can make tool workflows easier to reason about.
 
 ---
 
-## 19. File Handling Rules
+## 16. File Handling Rules
 
 Every file-processing tool should define:
 
@@ -761,11 +590,9 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024
 
 Never trust only the filename extension.
 
-For server-side operations, validate files again on the server.
-
 ---
 
-## 20. Privacy and Security
+## 17. Privacy and Security
 
 Privacy is especially important for document tools.
 
@@ -779,25 +606,9 @@ Clearly communicate:
 
 Only make this claim when the implementation actually behaves that way.
 
-### Server-side Tools
-
-If files must be uploaded:
-
-- Use HTTPS
-- Use randomized file names
-- Validate MIME types
-- Set strict file-size limits
-- Do not expose storage paths
-- Automatically delete temporary files
-- Avoid logging document contents
-- Add rate limiting
-- Scan or isolate untrusted uploads where appropriate
-
-If using object storage, use short-lived signed URLs.
-
 ---
 
-## 21. Accessibility
+## 18. Accessibility
 
 The site should support:
 
@@ -814,7 +625,7 @@ Do not make drag-and-drop the only method for choosing files.
 
 ---
 
-## 22. SEO
+## 19. SEO
 
 Each tool should have its own indexable route.
 
@@ -823,7 +634,6 @@ For example:
 ```text
 /merge-pdf
 /split-pdf
-/compress-pdf
 /jpg-to-pdf
 ```
 
@@ -841,7 +651,7 @@ Next.js metadata APIs can manage this cleanly.
 
 ---
 
-## 23. Performance
+## 20. Performance
 
 Important optimizations:
 
@@ -859,7 +669,7 @@ Large PDFs can consume significant browser memory, so test with realistic docume
 
 ---
 
-## 24. Testing
+## 21. Testing
 
 Recommended stack:
 
@@ -899,7 +709,7 @@ Also test:
 
 ---
 
-## 25. Development Tools
+## 22. Development Tools
 
 Recommended development setup:
 
@@ -947,7 +757,7 @@ Only install dependencies when they solve a concrete need.
 
 ---
 
-## 26. Deployment
+## 23. Deployment
 
 ### MVP
 
@@ -955,33 +765,11 @@ Recommended:
 
 - Vercel for the Next.js frontend
 
-For a mostly client-side MVP, this keeps deployment very simple.
-
-### Future Backend
-
-If heavy document processing is added, avoid relying exclusively on short-lived serverless functions for expensive jobs.
-
-Potential infrastructure:
-
-```text
-Vercel
-    ↓
-Next.js frontend/API
-    ↓
-Managed Redis / queue
-    ↓
-Docker processing workers
-    ↓
-S3-compatible storage
-    ↓
-PostgreSQL
-```
-
-Possible hosting options for workers include container-based cloud platforms.
+The application is deployed as a single Vercel project. Some tools (for example Merge and Split) process PDF files synchronously inside short-lived Vercel Route Handlers rather than in the browser; others process files entirely client-side. In both cases, result files are downloaded directly by the user and neither source nor result documents are stored by the application — server-processed files exist only in memory for the duration of the request.
 
 ---
 
-## 27. Development Phases
+## 24. Development Phases
 
 ### Phase 1 — Foundation
 
@@ -1097,48 +885,20 @@ This is where the application starts feeling like a complete PDF product.
 
 ---
 
-### Phase 7 — Backend
+### Phase 7 — Polish and Portfolio Readiness
 
-Only after the frontend and browser tools work well.
+Finish:
 
-Add backend processing for tasks such as:
-
-- Compression
-- OCR
-- Office conversions
-- Large PDFs
-- Async jobs
-
----
-
-### Phase 8 — Accounts and Monetization
-
-Optional:
-
-- Authentication
-- Processing history
-- Usage limits
-- Premium plans
-- Stripe
-- User dashboard
+- Accessibility review
+- Responsive-device testing
+- Helpful empty and error states
+- Tool-page metadata and explanatory copy
+- Focused unit and end-to-end tests
+- Vercel deployment
 
 ---
 
-### Phase 9 — AI Features
-
-Optional future features:
-
-- Summarize PDF
-- Ask questions about PDF
-- Extract structured information
-- Translate PDF
-- PDF to Markdown
-
-These features require a clear privacy policy because document contents may need to be sent to a server or model provider.
-
----
-
-## 28. Suggested First Milestone
+## 25. Suggested First Milestone
 
 The first production-quality milestone should contain:
 
@@ -1171,7 +931,7 @@ This produces a small but genuinely functional product instead of a large collec
 
 ---
 
-## 29. Initial Technical Stack
+## 26. Initial Technical Stack
 
 A strong starting stack is:
 
@@ -1205,30 +965,9 @@ Deployment
 - Vercel
 ```
 
-Optional later:
-
-```text
-Database
-- PostgreSQL
-- Prisma or Drizzle
-
-Auth
-- Auth.js / Clerk / Supabase Auth
-
-Storage
-- S3-compatible object storage
-
-Queue
-- Redis
-- BullMQ
-
-Payments
-- Stripe
-```
-
 ---
 
-## 30. Product Principles
+## 27. Product Principles
 
 Use these rules to guide development.
 
@@ -1262,7 +1001,7 @@ Users are uploading potentially sensitive documents. The application must clearl
 
 ---
 
-## 31. Definition of Done for MVP
+## 28. Definition of Done for MVP
 
 The MVP is ready when:
 
@@ -1270,7 +1009,7 @@ The MVP is ready when:
 - The tool grid is generated from shared configuration.
 - Search and category filtering work.
 - Each active tool has a dedicated route.
-- Merge PDF works completely in the browser.
+- Merge PDF works via its Route Handler.
 - Users can reorder uploaded PDFs.
 - Errors are handled clearly.
 - The merged PDF downloads correctly.
@@ -1281,7 +1020,7 @@ The MVP is ready when:
 
 ---
 
-## 32. Recommended Starting Order
+## 29. Recommended Starting Order
 
 Build in this order:
 
@@ -1303,17 +1042,13 @@ Build in this order:
 15. Deployment
 ```
 
-Do not start with authentication, Stripe, OCR, or AI.
-
-First prove that the core PDF workflow is excellent.
+Keep every feature within the browser-first, Vercel-only scope.
 
 ---
 
-## 33. End Vision
+## 30. End Vision
 
-The long-term product can evolve from a simple PDF utility site into a complete document-processing platform.
-
-The architecture should support this progression:
+The completed portfolio project is a polished, privacy-conscious PDF utility site. Its progression is:
 
 ```text
 Beautiful landing page
@@ -1322,13 +1057,7 @@ Useful browser PDF tools
         ↓
 Advanced PDF editor
         ↓
-Server-side conversions
-        ↓
-Accounts and subscriptions
-        ↓
-Automated workflows
-        ↓
-AI document tools
+More browser-compatible tools
 ```
 
-The most important first objective is to build a **fast, trustworthy, reusable PDF-tool experience** with Next.js and Tailwind, then expand one capability at a time.
+The objective is to build a **fast, trustworthy, reusable PDF-tool experience** with Next.js and Tailwind, then refine its quality rather than adding infrastructure-heavy features.
