@@ -1,0 +1,4 @@
+interface:
+  display_name: "Inspect Project"
+  short_description: "Map an existing codebase before planning or changing it."
+  default_prompt: "Inspect this project and summarize its architecture, conventions, and relevant files."
