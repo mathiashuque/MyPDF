@@ -2,8 +2,23 @@
 
 import { useCallback, useId, useMemo, useState } from "react"
 import { useDropzone, type FileRejection } from "react-dropzone"
-import { Loader2, Plus, UploadCloud, X } from "lucide-react"
+import { AnimatePresence, motion } from "motion/react"
+import { Loader2, Plus, X } from "lucide-react"
 
+import {
+  baseTransition,
+  disclosure,
+  listItem,
+} from "@/components/motion/variants"
+import {
+  ActionBar,
+  AlertPanel,
+  controlClassName,
+  DropSurface,
+  FileCard,
+  SectionLabel,
+  type WorkspaceStatus,
+} from "@/components/pdf/workspace-ui"
 import { Button } from "@/components/ui/button"
 import { formatMessage } from "@/i18n/format"
 import type {
@@ -23,8 +38,6 @@ import {
 } from "@/lib/validation/pdf-file"
 import { validatePageRanges, type PageRange } from "@/lib/validation/page-range"
 
-type SplitStatus = "idle" | "ready" | "processing" | "success" | "error"
-
 function createRangeId(): string {
   if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
     return crypto.randomUUID()
@@ -37,6 +50,11 @@ function baseFileName(fileName: string): string {
   return lastDot > 0 ? fileName.slice(0, lastDot) : fileName
 }
 
+const numberInputClassName = cn(
+  controlClassName,
+  "w-20 text-center tabular-nums"
+)
+
 export function SplitPdfWorkspace({
   dict,
   validation,
@@ -47,7 +65,7 @@ export function SplitPdfWorkspace({
   const [file, setFile] = useState<File | null>(null)
   const [pageCount, setPageCount] = useState<number | null>(null)
   const [ranges, setRanges] = useState<PageRange[]>([])
-  const [status, setStatus] = useState<SplitStatus>("idle")
+  const [status, setStatus] = useState<WorkspaceStatus>("idle")
   const [fileErrors, setFileErrors] = useState<string[]>([])
   const rangesHeadingId = useId()
 
@@ -231,179 +249,219 @@ export function SplitPdfWorkspace({
   }, [status, dict])
 
   return (
-    <div className="flex flex-col gap-6">
-      {!file ? (
-        <div
-          {...getRootProps({
-            className: cn(
-              "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-border p-10 text-center transition-colors",
-              "hover:border-primary/60 hover:bg-muted/40",
-              "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-              isDragActive && "border-primary bg-muted/40"
-            ),
-          })}
-        >
-          <input {...getInputProps()} aria-label={dict.dropzoneLabel} />
-          <UploadCloud className="text-muted-foreground size-8" aria-hidden />
-          <p className="text-sm font-medium">{dict.dropzonePrompt}</p>
-          <p className="text-muted-foreground text-xs">
-            {formatMessage(dict.dropzoneHint, {
-              size: Math.round(MAX_PDF_FILE_SIZE_BYTES / (1024 * 1024)),
-            })}
-          </p>
-        </div>
-      ) : (
-        <div className="border-border flex items-center gap-3 rounded-lg border p-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{file.name}</p>
-            <p className="text-muted-foreground text-xs">
-              {formatFileSize(file.size)}
-              {pageCount !== null &&
-                formatMessage(dict.pageCountSuffix, {
-                  count: pageCount,
-                  plural: pageCount === 1 ? "" : "s",
-                })}
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={removeFile}
-            aria-label={formatMessage(dict.removeFileAria, {
-              name: file.name,
-            })}
+    <div className="flex flex-col gap-5">
+      <AnimatePresence initial={false} mode="popLayout">
+        {!file ? (
+          <motion.div
+            key="dropzone"
+            variants={disclosure}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={baseTransition}
           >
-            <X />
-          </Button>
-        </div>
-      )}
+            <DropSurface
+              rootProps={getRootProps()}
+              inputProps={getInputProps()}
+              inputLabel={dict.dropzoneLabel}
+              prompt={dict.dropzonePrompt}
+              hint={formatMessage(dict.dropzoneHint, {
+                size: Math.round(MAX_PDF_FILE_SIZE_BYTES / (1024 * 1024)),
+              })}
+              isDragActive={isDragActive}
+            />
+          </motion.div>
+        ) : (
+          <FileCard
+            key="file"
+            name={file.name}
+            meta={
+              <>
+                {formatFileSize(file.size)}
+                {pageCount !== null &&
+                  formatMessage(dict.pageCountSuffix, {
+                    count: pageCount,
+                    plural: pageCount === 1 ? "" : "s",
+                  })}
+              </>
+            }
+            actions={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="hover:bg-destructive/10 hover:text-destructive"
+                onClick={removeFile}
+                aria-label={formatMessage(dict.removeFileAria, {
+                  name: file.name,
+                })}
+              >
+                <X />
+              </Button>
+            }
+          />
+        )}
+      </AnimatePresence>
 
-      {pageCount !== null && ranges.length > 0 && (
-        <div className="flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <h2 id={rangesHeadingId} className="text-sm font-medium">
-              {dict.pageRangesHeading}
-            </h2>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addRange}
-              disabled={!splittableRangeId}
-              title={splittableRangeId ? undefined : dict.addRangeDisabledHint}
+      <AnimatePresence initial={false}>
+        {pageCount !== null && ranges.length > 0 && (
+          <motion.div
+            layout
+            variants={disclosure}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={baseTransition}
+            className="flex flex-col gap-3"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <SectionLabel id={rangesHeadingId}>
+                {dict.pageRangesHeading}
+              </SectionLabel>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={addRange}
+                disabled={!splittableRangeId}
+                title={
+                  splittableRangeId ? undefined : dict.addRangeDisabledHint
+                }
+              >
+                <Plus /> {dict.addRangeButton}
+              </Button>
+            </div>
+
+            <ul
+              aria-labelledby={rangesHeadingId}
+              className="flex flex-col gap-2.5"
             >
-              <Plus /> {dict.addRangeButton}
-            </Button>
-          </div>
+              <AnimatePresence initial={false} mode="popLayout">
+                {ranges.map((range, index) => {
+                  const rangeError = validationResult?.valid
+                    ? undefined
+                    : validationResult?.errors.get(range.id)
+                  const fromId = `range-${range.id}-from`
+                  const toId = `range-${range.id}-to`
+                  const errorId = `range-${range.id}-error`
 
-          <ul aria-labelledby={rangesHeadingId} className="flex flex-col gap-2">
-            {ranges.map((range, index) => {
-              const rangeError = validationResult?.valid
-                ? undefined
-                : validationResult?.errors.get(range.id)
-              const fromId = `range-${range.id}-from`
-              const toId = `range-${range.id}-to`
-              const errorId = `range-${range.id}-error`
-
-              return (
-                <li
-                  key={range.id}
-                  className="border-border flex flex-col gap-2 rounded-lg border p-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="text-muted-foreground w-16 shrink-0 text-xs font-medium">
-                      {formatMessage(dict.rangeLabel, { index: index + 1 })}
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <label htmlFor={fromId} className="text-xs font-medium">
-                        {dict.fromPageLabel}
-                      </label>
-                      <input
-                        id={fromId}
-                        type="number"
-                        min={1}
-                        max={pageCount}
-                        value={range.from}
-                        onChange={(event) =>
-                          updateRange(range.id, "from", event.target.value)
-                        }
-                        aria-invalid={rangeError ? true : undefined}
-                        aria-describedby={rangeError ? errorId : undefined}
-                        className="border-border focus-visible:border-ring focus-visible:ring-ring/50 w-20 rounded-md border bg-transparent px-2 py-1 text-sm outline-none focus-visible:ring-3"
-                      />
-                      <label htmlFor={toId} className="text-xs font-medium">
-                        {dict.toPageLabel}
-                      </label>
-                      <input
-                        id={toId}
-                        type="number"
-                        min={1}
-                        max={pageCount}
-                        value={range.to}
-                        onChange={(event) =>
-                          updateRange(range.id, "to", event.target.value)
-                        }
-                        aria-invalid={rangeError ? true : undefined}
-                        aria-describedby={rangeError ? errorId : undefined}
-                        className="border-border focus-visible:border-ring focus-visible:ring-ring/50 w-20 rounded-md border bg-transparent px-2 py-1 text-sm outline-none focus-visible:ring-3"
-                      />
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-sm"
-                      className="ml-auto"
-                      onClick={() => removeRange(range.id)}
-                      aria-label={formatMessage(dict.removeRangeAria, {
-                        index: index + 1,
-                      })}
+                  return (
+                    <motion.li
+                      key={range.id}
+                      layout
+                      variants={listItem}
+                      initial="hidden"
+                      animate="visible"
+                      exit="exit"
+                      transition={baseTransition}
+                      className={cn(
+                        "bg-surface-raised shadow-card flex flex-col gap-3 rounded-xl border p-3 transition-colors",
+                        rangeError ? "border-destructive/45" : "border-border"
+                      )}
                     >
-                      <X />
-                    </Button>
-                  </div>
-                  {rangeError && (
-                    <p
-                      id={errorId}
-                      role="alert"
-                      className="text-destructive text-xs"
-                    >
-                      {rangeError}
-                    </p>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        </div>
-      )}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="bg-tool-soft text-tool rounded-md px-2 py-0.5 text-xs font-semibold">
+                          {formatMessage(dict.rangeLabel, { index: index + 1 })}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="hover:bg-destructive/10 hover:text-destructive"
+                          onClick={() => removeRange(range.id)}
+                          aria-label={formatMessage(dict.removeRangeAria, {
+                            index: index + 1,
+                          })}
+                        >
+                          <X />
+                        </Button>
+                      </div>
 
-      {fileErrors.length > 0 && (
-        <div
-          role="alert"
-          className="border-destructive/40 bg-destructive/10 text-destructive flex flex-col gap-1 rounded-lg border p-3 text-sm"
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                        <div className="flex items-center gap-2">
+                          <label
+                            htmlFor={fromId}
+                            className="text-muted-foreground text-xs font-medium"
+                          >
+                            {dict.fromPageLabel}
+                          </label>
+                          <input
+                            id={fromId}
+                            type="number"
+                            min={1}
+                            max={pageCount}
+                            value={range.from}
+                            onChange={(event) =>
+                              updateRange(range.id, "from", event.target.value)
+                            }
+                            aria-invalid={rangeError ? true : undefined}
+                            aria-describedby={rangeError ? errorId : undefined}
+                            className={numberInputClassName}
+                          />
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <label
+                            htmlFor={toId}
+                            className="text-muted-foreground text-xs font-medium"
+                          >
+                            {dict.toPageLabel}
+                          </label>
+                          <input
+                            id={toId}
+                            type="number"
+                            min={1}
+                            max={pageCount}
+                            value={range.to}
+                            onChange={(event) =>
+                              updateRange(range.id, "to", event.target.value)
+                            }
+                            aria-invalid={rangeError ? true : undefined}
+                            aria-describedby={rangeError ? errorId : undefined}
+                            className={numberInputClassName}
+                          />
+                        </div>
+                      </div>
+
+                      <AnimatePresence initial={false}>
+                        {rangeError && (
+                          <motion.p
+                            id={errorId}
+                            role="alert"
+                            variants={disclosure}
+                            initial="hidden"
+                            animate="visible"
+                            exit="exit"
+                            transition={baseTransition}
+                            className="text-destructive text-xs"
+                          >
+                            {rangeError}
+                          </motion.p>
+                        )}
+                      </AnimatePresence>
+                    </motion.li>
+                  )
+                })}
+              </AnimatePresence>
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AlertPanel messages={fileErrors} />
+
+      <ActionBar status={status} message={statusMessage}>
+        <Button
+          type="button"
+          variant="tool"
+          onClick={handleSplit}
+          disabled={!canSplit}
         >
-          {fileErrors.map((error) => (
-            <p key={error}>{error}</p>
-          ))}
-        </div>
-      )}
-
-      <div className="flex items-center gap-3">
-        <Button type="button" onClick={handleSplit} disabled={!canSplit}>
           {status === "processing" && (
             <Loader2 className="animate-spin" aria-hidden />
           )}
           {dict.splitButton}
         </Button>
-        <p
-          role="status"
-          aria-live="polite"
-          className="text-muted-foreground text-sm"
-        >
-          {statusMessage}
-        </p>
-      </div>
+      </ActionBar>
     </div>
   )
 }

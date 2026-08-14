@@ -5,6 +5,8 @@ import { Geist } from "next/font/google"
 import "../globals.css"
 import { Footer } from "@/components/layout/footer"
 import { Navbar } from "@/components/layout/navbar"
+import { SiteBackground } from "@/components/layout/site-background"
+import { MotionProvider } from "@/components/motion/motion-provider"
 import { siteConfig } from "@/config/site"
 import { getDictionary } from "@/i18n/dictionaries"
 import { LOCALES, isLocale } from "@/i18n/config"
@@ -66,10 +68,19 @@ export default async function RootLayout({ children, params }: LayoutProps) {
 
   return (
     <html lang={lang} className={cn("font-sans", geist.variable)}>
-      <body>
-        <Navbar lang={lang} dict={dict} />
-        {children}
-        <Footer lang={lang} dict={dict} />
+      <body className="flex min-h-dvh flex-col antialiased">
+        {/* Reveal animations rely on JavaScript; without it this forces every
+            animated element back to its final, fully visible resting state. */}
+        <noscript>
+          <style>{`.js-reveal{opacity:1 !important;transform:none !important}`}</style>
+        </noscript>
+
+        <MotionProvider>
+          <SiteBackground />
+          <Navbar lang={lang} dict={dict} />
+          {children}
+          <Footer lang={lang} dict={dict} />
+        </MotionProvider>
       </body>
     </html>
   )

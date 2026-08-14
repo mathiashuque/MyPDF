@@ -2,8 +2,21 @@
 
 import { useCallback, useId, useMemo, useState } from "react"
 import { useDropzone, type FileRejection } from "react-dropzone"
-import { ArrowDown, ArrowUp, Loader2, UploadCloud, X } from "lucide-react"
+import { AnimatePresence, motion } from "motion/react"
+import { ArrowDown, ArrowUp, Loader2, X } from "lucide-react"
 
+import { baseTransition, disclosure } from "@/components/motion/variants"
+import {
+  ActionBar,
+  AlertPanel,
+  controlClassName,
+  DropSurface,
+  FieldLabel,
+  FileCard,
+  NotePanel,
+  SectionLabel,
+  type WorkspaceStatus,
+} from "@/components/pdf/workspace-ui"
 import { Button } from "@/components/ui/button"
 import { formatMessage } from "@/i18n/format"
 import type {
@@ -20,10 +33,8 @@ import {
   type ConverterId,
 } from "@/lib/convert/registry"
 import type { LoadedWorkbook } from "@/lib/convert/xlsx-to-blocks"
-import { cn, formatFileSize } from "@/lib/utils"
+import { formatFileSize } from "@/lib/utils"
 import { validateConvertFile } from "@/lib/validation/convert-file"
-
-type Status = "idle" | "ready" | "processing" | "success" | "error"
 
 type SelectedImage = {
   id: string
@@ -108,7 +119,7 @@ export function ConvertToPdfWorkspace({
   const [xlsxWorkbook, setXlsxWorkbook] = useState<LoadedWorkbook | null>(null)
   const [xlsxSheetNames, setXlsxSheetNames] = useState<string[]>([])
   const [xlsxSheetName, setXlsxSheetName] = useState<string | null>(null)
-  const [status, setStatus] = useState<Status>("idle")
+  const [status, setStatus] = useState<WorkspaceStatus>("idle")
   const [errors, setErrors] = useState<string[]>([])
   const [warnings, setWarnings] = useState<string[]>([])
 
@@ -319,10 +330,12 @@ export function ConvertToPdfWorkspace({
     }
   }, [status, dict])
 
+  const sizeHint = Math.round(meta.maxSizeBytes / (1024 * 1024))
+
   return (
-    <div className="flex flex-col gap-6">
-      <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-medium">
+    <div className="flex flex-col gap-5">
+      <fieldset className="flex flex-col gap-3">
+        <legend className="text-sm font-semibold">
           {dict.convertFromLegend}
         </legend>
         <div className="flex flex-wrap gap-2">
@@ -330,7 +343,7 @@ export function ConvertToPdfWorkspace({
             <Button
               key={id}
               type="button"
-              variant={format === id ? "default" : "outline"}
+              variant="outline"
               size="sm"
               aria-pressed={format === id}
               onClick={() => selectFormat(id)}
@@ -339,89 +352,90 @@ export function ConvertToPdfWorkspace({
             </Button>
           ))}
         </div>
-        <p className="text-muted-foreground text-xs">{metaCopy.description}</p>
+        {/* Format note swaps with the selection so the cause is obvious. */}
+        <div className="min-h-8">
+          <AnimatePresence initial={false} mode="wait">
+            <motion.p
+              key={format}
+              variants={disclosure}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              transition={baseTransition}
+              className="border-border bg-surface-sunken/70 text-muted-foreground rounded-lg border px-3 py-2 text-xs"
+            >
+              {metaCopy.description}
+            </motion.p>
+          </AnimatePresence>
+        </div>
       </fieldset>
 
-      {format !== "jpeg" && file ? (
-        <div className="border-border flex items-center gap-3 rounded-lg border p-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{file.name}</p>
-            <p className="text-muted-foreground text-xs">
-              {formatFileSize(file.size)}
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={resetSelection}
-            aria-label={formatMessage(dict.removeFileAria, {
-              name: file.name,
-            })}
-          >
-            <X />
-          </Button>
-        </div>
-      ) : format !== "jpeg" ? (
-        <div
-          {...getRootProps({
-            className: cn(
-              "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-border p-10 text-center transition-colors",
-              "hover:border-primary/60 hover:bg-muted/40",
-              "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-              isDragActive && "border-primary bg-muted/40"
-            ),
-          })}
-        >
-          <input
-            {...getInputProps()}
-            aria-label={formatMessage(dict.dropzoneFileLabel, {
-              label: metaCopy.label,
-            })}
-          />
-          <UploadCloud className="text-muted-foreground size-8" aria-hidden />
-          <p className="text-sm font-medium">{dict.dropzoneFilePrompt}</p>
-          <p className="text-muted-foreground text-xs">
-            {formatMessage(dict.dropzoneFileHint, {
-              size: Math.round(meta.maxSizeBytes / (1024 * 1024)),
-            })}
-          </p>
-        </div>
-      ) : null}
+      {format !== "jpeg" && (
+        <AnimatePresence initial={false} mode="popLayout">
+          {file ? (
+            <FileCard
+              key="file"
+              name={file.name}
+              meta={formatFileSize(file.size)}
+              actions={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="hover:bg-destructive/10 hover:text-destructive"
+                  onClick={resetSelection}
+                  aria-label={formatMessage(dict.removeFileAria, {
+                    name: file.name,
+                  })}
+                >
+                  <X />
+                </Button>
+              }
+            />
+          ) : (
+            <motion.div
+              key="dropzone"
+              variants={disclosure}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              transition={baseTransition}
+            >
+              <DropSurface
+                rootProps={getRootProps()}
+                inputProps={getInputProps()}
+                inputLabel={formatMessage(dict.dropzoneFileLabel, {
+                  label: metaCopy.label,
+                })}
+                prompt={dict.dropzoneFilePrompt}
+                hint={formatMessage(dict.dropzoneFileHint, { size: sizeHint })}
+                isDragActive={isDragActive}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      )}
 
       {format === "jpeg" && (
         <>
-          <div
-            {...getRootProps({
-              className: cn(
-                "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-border p-10 text-center transition-colors",
-                "hover:border-primary/60 hover:bg-muted/40",
-                "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-                isDragActive && "border-primary bg-muted/40"
-              ),
-            })}
-          >
-            <input {...getInputProps()} aria-label={dict.dropzoneJpegLabel} />
-            <UploadCloud className="text-muted-foreground size-8" aria-hidden />
-            <p className="text-sm font-medium">{dict.dropzoneJpegPrompt}</p>
-            <p className="text-muted-foreground text-xs">
-              {formatMessage(dict.dropzoneJpegHint, {
-                size: Math.round(meta.maxSizeBytes / (1024 * 1024)),
-              })}
-            </p>
-          </div>
+          <DropSurface
+            rootProps={getRootProps()}
+            inputProps={getInputProps()}
+            inputLabel={dict.dropzoneJpegLabel}
+            prompt={dict.dropzoneJpegPrompt}
+            hint={formatMessage(dict.dropzoneJpegHint, { size: sizeHint })}
+            isDragActive={isDragActive}
+          />
 
-          <div className="flex items-center gap-2">
-            <label htmlFor={pageSizeId} className="text-sm font-medium">
-              {dict.pageSizeLabel}
-            </label>
+          <div className="border-border bg-surface-sunken/60 flex flex-wrap items-center gap-2.5 rounded-xl border p-3">
+            <FieldLabel htmlFor={pageSizeId}>{dict.pageSizeLabel}</FieldLabel>
             <select
               id={pageSizeId}
               value={jpegPageSize}
               onChange={(event) =>
                 setJpegPageSize(event.target.value as JpegPageSize)
               }
-              className="border-border focus-visible:border-ring focus-visible:ring-ring/50 rounded-md border bg-transparent px-2 py-1 text-sm outline-none focus-visible:ring-3"
+              className={controlClassName}
             >
               <option value="fit">{dict.pageSizeFit}</option>
               <option value="letter">{dict.pageSizeLetter}</option>
@@ -429,136 +443,132 @@ export function ConvertToPdfWorkspace({
             </select>
           </div>
 
-          {jpegFiles.length > 0 && (
-            <div className="flex flex-col gap-2">
-              <h2 id={listHeadingId} className="text-sm font-medium">
-                {formatMessage(dict.pageOrderHeading, {
-                  count: jpegFiles.length,
-                  plural: jpegFiles.length === 1 ? "" : "s",
-                })}
-              </h2>
-              <ul
-                aria-labelledby={listHeadingId}
-                className="flex flex-col gap-2"
+          <AnimatePresence initial={false}>
+            {jpegFiles.length > 0 && (
+              <motion.div
+                layout
+                variants={disclosure}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                transition={baseTransition}
+                className="flex flex-col gap-2.5"
               >
-                {jpegFiles.map((entry, index) => (
-                  <li
-                    key={entry.id}
-                    className="border-border flex items-center gap-3 rounded-lg border p-3"
-                  >
-                    <span
-                      className="bg-muted text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-medium"
-                      aria-hidden
-                    >
-                      {index + 1}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">
-                        {entry.file.name}
-                      </p>
-                      <p className="text-muted-foreground text-xs">
-                        {formatFileSize(entry.file.size)}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        disabled={index === 0}
-                        onClick={() => moveJpeg(entry.id, -1)}
-                        aria-label={formatMessage(dict.moveUp, {
-                          name: entry.file.name,
-                        })}
-                      >
-                        <ArrowUp />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        disabled={index === jpegFiles.length - 1}
-                        onClick={() => moveJpeg(entry.id, 1)}
-                        aria-label={formatMessage(dict.moveDown, {
-                          name: entry.file.name,
-                        })}
-                      >
-                        <ArrowDown />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => removeJpeg(entry.id)}
-                        aria-label={formatMessage(dict.removeImageAria, {
-                          name: entry.file.name,
-                        })}
-                      >
-                        <X />
-                      </Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+                <SectionLabel id={listHeadingId}>
+                  {formatMessage(dict.pageOrderHeading, {
+                    count: jpegFiles.length,
+                    plural: jpegFiles.length === 1 ? "" : "s",
+                  })}
+                </SectionLabel>
+                <ul
+                  aria-labelledby={listHeadingId}
+                  className="flex flex-col gap-2.5"
+                >
+                  <AnimatePresence initial={false} mode="popLayout">
+                    {jpegFiles.map((entry, index) => (
+                      <FileCard
+                        key={entry.id}
+                        as="li"
+                        index={index + 1}
+                        name={entry.file.name}
+                        meta={formatFileSize(entry.file.size)}
+                        actions={
+                          <>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={index === 0}
+                              onClick={() => moveJpeg(entry.id, -1)}
+                              aria-label={formatMessage(dict.moveUp, {
+                                name: entry.file.name,
+                              })}
+                            >
+                              <ArrowUp />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              disabled={index === jpegFiles.length - 1}
+                              onClick={() => moveJpeg(entry.id, 1)}
+                              aria-label={formatMessage(dict.moveDown, {
+                                name: entry.file.name,
+                              })}
+                            >
+                              <ArrowDown />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              className="hover:bg-destructive/10 hover:text-destructive"
+                              onClick={() => removeJpeg(entry.id)}
+                              aria-label={formatMessage(dict.removeImageAria, {
+                                name: entry.file.name,
+                              })}
+                            >
+                              <X />
+                            </Button>
+                          </>
+                        }
+                      />
+                    ))}
+                  </AnimatePresence>
+                </ul>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </>
       )}
 
-      {format === "xlsx" && xlsxSheetNames.length > 0 && (
-        <div className="flex items-center gap-2">
-          <label htmlFor={sheetSelectId} className="text-sm font-medium">
-            {dict.worksheetLabel}
-          </label>
-          <select
-            id={sheetSelectId}
-            value={xlsxSheetName ?? ""}
-            onChange={(event) => setXlsxSheetName(event.target.value)}
-            className="border-border focus-visible:border-ring focus-visible:ring-ring/50 rounded-md border bg-transparent px-2 py-1 text-sm outline-none focus-visible:ring-3"
+      <AnimatePresence initial={false}>
+        {format === "xlsx" && xlsxSheetNames.length > 0 && (
+          <motion.div
+            layout
+            variants={disclosure}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={baseTransition}
+            className="border-border bg-surface-sunken/60 flex flex-wrap items-center gap-2.5 rounded-xl border p-3"
           >
-            {xlsxSheetNames.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+            <FieldLabel htmlFor={sheetSelectId}>
+              {dict.worksheetLabel}
+            </FieldLabel>
+            <select
+              id={sheetSelectId}
+              value={xlsxSheetName ?? ""}
+              onChange={(event) => setXlsxSheetName(event.target.value)}
+              className={controlClassName}
+            >
+              {xlsxSheetNames.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
-      {errors.length > 0 && (
-        <div
-          role="alert"
-          className="border-destructive/40 bg-destructive/10 text-destructive flex flex-col gap-1 rounded-lg border p-3 text-sm"
+      <AlertPanel messages={errors} />
+
+      <NotePanel messages={status === "success" ? warnings : []} />
+
+      <ActionBar status={status} message={statusMessage}>
+        <Button
+          type="button"
+          variant="tool"
+          onClick={handleConvert}
+          disabled={!canConvert}
         >
-          {errors.map((error) => (
-            <p key={error}>{error}</p>
-          ))}
-        </div>
-      )}
-
-      {status === "success" && warnings.length > 0 && (
-        <div className="border-border bg-muted/40 flex flex-col gap-1 rounded-lg border p-3 text-sm">
-          {warnings.map((warning) => (
-            <p key={warning}>{warning}</p>
-          ))}
-        </div>
-      )}
-
-      <div className="flex items-center gap-3">
-        <Button type="button" onClick={handleConvert} disabled={!canConvert}>
           {status === "processing" && (
             <Loader2 className="animate-spin" aria-hidden />
           )}
           {dict.convertButton}
         </Button>
-        <p
-          role="status"
-          aria-live="polite"
-          className="text-muted-foreground text-sm"
-        >
-          {statusMessage}
-        </p>
-      </div>
+      </ActionBar>
     </div>
   )
 }

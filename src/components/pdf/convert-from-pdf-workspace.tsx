@@ -2,8 +2,17 @@
 
 import { useCallback, useId, useMemo, useState } from "react"
 import { useDropzone, type FileRejection } from "react-dropzone"
-import { Loader2, UploadCloud, X } from "lucide-react"
+import { AnimatePresence, motion } from "motion/react"
+import { Loader2, X } from "lucide-react"
 
+import { baseTransition, disclosure } from "@/components/motion/variants"
+import {
+  ActionBar,
+  AlertPanel,
+  DropSurface,
+  FileCard,
+  type WorkspaceStatus,
+} from "@/components/pdf/workspace-ui"
 import { Button } from "@/components/ui/button"
 import { formatMessage } from "@/i18n/format"
 import type {
@@ -17,14 +26,12 @@ import {
   CONVERT_FROM_FORMAT_ORDER,
   type ConvertFromFormat,
 } from "@/lib/pdf/convert-from-formats"
-import { cn, formatFileSize } from "@/lib/utils"
+import { formatFileSize } from "@/lib/utils"
 import {
   MAX_PDF_FILE_SIZE_BYTES,
   PDF_MIME_TYPE,
   validatePdfFile,
 } from "@/lib/validation/pdf-file"
-
-type Status = "idle" | "ready" | "processing" | "success" | "error"
 
 function baseFileName(fileName: string): string {
   const lastDot = fileName.lastIndexOf(".")
@@ -42,7 +49,7 @@ export function ConvertFromPdfWorkspace({
 }) {
   const [file, setFile] = useState<File | null>(null)
   const [format, setFormat] = useState<ConvertFromFormat>("docx")
-  const [status, setStatus] = useState<Status>("idle")
+  const [status, setStatus] = useState<WorkspaceStatus>("idle")
   const [errors, setErrors] = useState<string[]>([])
   const formatHeadingId = useId()
 
@@ -129,51 +136,53 @@ export function ConvertFromPdfWorkspace({
   }, [status, dict])
 
   return (
-    <div className="flex flex-col gap-6">
-      {!file ? (
-        <div
-          {...getRootProps({
-            className: cn(
-              "flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-border p-10 text-center transition-colors",
-              "hover:border-primary/60 hover:bg-muted/40",
-              "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
-              isDragActive && "border-primary bg-muted/40"
-            ),
-          })}
-        >
-          <input {...getInputProps()} aria-label={dict.dropzoneLabel} />
-          <UploadCloud className="text-muted-foreground size-8" aria-hidden />
-          <p className="text-sm font-medium">{dict.dropzonePrompt}</p>
-          <p className="text-muted-foreground text-xs">
-            {formatMessage(dict.dropzoneHint, {
-              size: Math.round(MAX_PDF_FILE_SIZE_BYTES / (1024 * 1024)),
-            })}
-          </p>
-        </div>
-      ) : (
-        <div className="border-border flex items-center gap-3 rounded-lg border p-3">
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium">{file.name}</p>
-            <p className="text-muted-foreground text-xs">
-              {formatFileSize(file.size)}
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            onClick={removeFile}
-            aria-label={formatMessage(dict.removeFileAria, {
-              name: file.name,
-            })}
+    <div className="flex flex-col gap-5">
+      <AnimatePresence initial={false} mode="popLayout">
+        {!file ? (
+          <motion.div
+            key="dropzone"
+            variants={disclosure}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={baseTransition}
           >
-            <X />
-          </Button>
-        </div>
-      )}
+            <DropSurface
+              rootProps={getRootProps()}
+              inputProps={getInputProps()}
+              inputLabel={dict.dropzoneLabel}
+              prompt={dict.dropzonePrompt}
+              hint={formatMessage(dict.dropzoneHint, {
+                size: Math.round(MAX_PDF_FILE_SIZE_BYTES / (1024 * 1024)),
+              })}
+              isDragActive={isDragActive}
+            />
+          </motion.div>
+        ) : (
+          <FileCard
+            key="file"
+            name={file.name}
+            meta={formatFileSize(file.size)}
+            actions={
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="hover:bg-destructive/10 hover:text-destructive"
+                onClick={removeFile}
+                aria-label={formatMessage(dict.removeFileAria, {
+                  name: file.name,
+                })}
+              >
+                <X />
+              </Button>
+            }
+          />
+        )}
+      </AnimatePresence>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend id={formatHeadingId} className="text-sm font-medium">
+      <fieldset className="flex flex-col gap-3">
+        <legend id={formatHeadingId} className="text-sm font-semibold">
           {dict.convertToLegend}
         </legend>
         <div className="flex flex-wrap gap-2">
@@ -181,7 +190,7 @@ export function ConvertFromPdfWorkspace({
             <Button
               key={id}
               type="button"
-              variant={format === id ? "default" : "outline"}
+              variant="outline"
               size="sm"
               aria-pressed={format === id}
               onClick={() => setFormat(id)}
@@ -190,37 +199,39 @@ export function ConvertFromPdfWorkspace({
             </Button>
           ))}
         </div>
-        <p className="text-muted-foreground text-xs">
-          {formats[format].capability}
-        </p>
+        {/* Capability note swaps with the selection so the cause is obvious. */}
+        <div className="min-h-8">
+          <AnimatePresence initial={false} mode="wait">
+            <motion.p
+              key={format}
+              variants={disclosure}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              transition={baseTransition}
+              className="border-border bg-surface-sunken/70 text-muted-foreground rounded-lg border px-3 py-2 text-xs"
+            >
+              {formats[format].capability}
+            </motion.p>
+          </AnimatePresence>
+        </div>
       </fieldset>
 
-      {errors.length > 0 && (
-        <div
-          role="alert"
-          className="border-destructive/40 bg-destructive/10 text-destructive flex flex-col gap-1 rounded-lg border p-3 text-sm"
-        >
-          {errors.map((error) => (
-            <p key={error}>{error}</p>
-          ))}
-        </div>
-      )}
+      <AlertPanel messages={errors} />
 
-      <div className="flex items-center gap-3">
-        <Button type="button" onClick={handleConvert} disabled={!canConvert}>
+      <ActionBar status={status} message={statusMessage}>
+        <Button
+          type="button"
+          variant="tool"
+          onClick={handleConvert}
+          disabled={!canConvert}
+        >
           {status === "processing" && (
             <Loader2 className="animate-spin" aria-hidden />
           )}
           {dict.convertButton}
         </Button>
-        <p
-          role="status"
-          aria-live="polite"
-          className="text-muted-foreground text-sm"
-        >
-          {statusMessage}
-        </p>
-      </div>
+      </ActionBar>
     </div>
   )
 }
