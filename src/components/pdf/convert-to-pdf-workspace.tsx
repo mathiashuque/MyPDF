@@ -13,6 +13,7 @@ import {
   DropSurface,
   FieldLabel,
   FileCard,
+  LimitsNote,
   NotePanel,
   SectionLabel,
   type WorkspaceStatus,
@@ -23,6 +24,7 @@ import type {
   ConverterCopy,
   ConvertToWorkspaceCopy,
   ValidationDictionary,
+  WorkspaceCommon,
 } from "@/i18n/dictionaries/types"
 import type { ConversionResult } from "@/lib/convert/blocks"
 import { toPdfFileName } from "@/lib/convert/filename"
@@ -107,10 +109,12 @@ export function ConvertToPdfWorkspace({
   dict,
   converters,
   validation,
+  workspaceCommon,
 }: {
   dict: ConvertToWorkspaceCopy
   converters: Record<ConverterId, ConverterCopy>
   validation: ValidationDictionary
+  workspaceCommon: WorkspaceCommon
 }) {
   const [format, setFormat] = useState<ConverterId>("jpeg")
   const [file, setFile] = useState<File | null>(null)
@@ -555,6 +559,15 @@ export function ConvertToPdfWorkspace({
       <AlertPanel messages={errors} />
 
       <NotePanel messages={status === "success" ? warnings : []} />
+
+      <LimitsNote
+        heading={workspaceCommon.limits.heading}
+        items={[
+          formatMessage(workspaceCommon.limits.maxFileSize, {
+            size: formatFileSize(meta.maxSizeBytes),
+          }),
+        ]}
+      />
 
       <ActionBar status={status} message={statusMessage}>
         <Button

@@ -123,6 +123,9 @@ const en: Dictionary = {
         statusError: "Merging failed. Review the errors below and try again.",
         errorFallback:
           "The PDFs could not be merged. Please check the selected files.",
+        combinedSizeUsage: "{used} of {max} used",
+        combinedSizeExceeded:
+          "Selected files total {used}, over the {max} combined limit. Remove some files to continue.",
       },
     },
     split: {
@@ -302,6 +305,14 @@ const en: Dictionary = {
     fileSizeAndPage: "{size} · {count} page{plural}",
     removeFile: "Remove {name}",
     statusProcessingGeneric: "Processing…",
+    limits: {
+      heading: "Limits",
+      maxFileSize: "Max {size} per file",
+      maxCombinedSize: "Max {size} combined",
+      maxFiles: "Up to {count} files",
+      maxPages: "Up to {count} pages",
+      maxRanges: "Up to {count} ranges",
+    },
   },
   apiErrors: {
     invalid_content_type:

@@ -259,6 +259,30 @@ const STATUS_TONE = {
 } as const
 
 /**
+ * Persistent, non-blocking note listing the operational limits that apply to
+ * a workspace (max file size, page count, etc). Distinct from `AlertPanel`
+ * (blocking errors) and `NotePanel` (warnings) — this is calm, muted
+ * reference text, always visible near the workspace controls. Callers supply
+ * already-formatted, already-localized lines; the component renders no
+ * numbers of its own.
+ */
+export function LimitsNote({
+  heading,
+  items,
+}: {
+  heading: string
+  items: string[]
+}) {
+  if (items.length === 0) return null
+
+  return (
+    <p className="text-muted-foreground text-xs">
+      <span className="font-medium">{heading}:</span> {items.join(" · ")}
+    </p>
+  )
+}
+
+/**
  * The workspace action bar: primary action plus a permanently mounted live
  * region. Keeping the region in the DOM at all times is what lets screen
  * readers announce status changes; only its contents animate.

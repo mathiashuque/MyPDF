@@ -11,6 +11,7 @@ import {
   AlertPanel,
   DropSurface,
   FileCard,
+  LimitsNote,
   type WorkspaceStatus,
 } from "@/components/pdf/workspace-ui"
 import { Button } from "@/components/ui/button"
@@ -21,6 +22,7 @@ import type {
   ConvertFromFormatCopy,
   ConvertFromWorkspaceCopy,
   ValidationDictionary,
+  WorkspaceCommon,
 } from "@/i18n/dictionaries/types"
 import { convertFromPdfRequest } from "@/lib/api/pdf-client"
 import {
@@ -28,6 +30,7 @@ import {
   CONVERT_FROM_FORMAT_ORDER,
   type ConvertFromFormat,
 } from "@/lib/pdf/convert-from-formats"
+import { MAX_CONVERT_FROM_PAGE_COUNT } from "@/lib/pdf/limits"
 import { formatFileSize } from "@/lib/utils"
 import {
   MAX_PDF_FILE_SIZE_BYTES,
@@ -45,11 +48,13 @@ export function ConvertFromPdfWorkspace({
   formats,
   validation,
   apiErrors,
+  workspaceCommon,
 }: {
   dict: ConvertFromWorkspaceCopy
   formats: Record<ConvertFromFormat, ConvertFromFormatCopy>
   validation: ValidationDictionary
   apiErrors: ApiErrorDictionary
+  workspaceCommon: WorkspaceCommon
 }) {
   const [file, setFile] = useState<File | null>(null)
   const [format, setFormat] = useState<ConvertFromFormat>("docx")
@@ -220,6 +225,18 @@ export function ConvertFromPdfWorkspace({
       </fieldset>
 
       <AlertPanel messages={errors} />
+
+      <LimitsNote
+        heading={workspaceCommon.limits.heading}
+        items={[
+          formatMessage(workspaceCommon.limits.maxFileSize, {
+            size: formatFileSize(MAX_PDF_FILE_SIZE_BYTES),
+          }),
+          formatMessage(workspaceCommon.limits.maxPages, {
+            count: MAX_CONVERT_FROM_PAGE_COUNT,
+          }),
+        ]}
+      />
 
       <ActionBar status={status} message={statusMessage}>
         <Button

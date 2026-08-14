@@ -130,6 +130,9 @@ const es: Dictionary = {
           "Error al combinar. Revisa los errores a continuación e inténtalo de nuevo.",
         errorFallback:
           "No se pudieron combinar los PDF. Revisa los archivos seleccionados.",
+        combinedSizeUsage: "{used} de {max} usados",
+        combinedSizeExceeded:
+          "Los archivos seleccionados suman {used}, por encima del límite combinado de {max}. Elimina algunos archivos para continuar.",
       },
     },
     split: {
@@ -314,6 +317,14 @@ const es: Dictionary = {
     fileSizeAndPage: "{size} · {count} página{plural}",
     removeFile: "Eliminar {name}",
     statusProcessingGeneric: "Procesando…",
+    limits: {
+      heading: "Límites",
+      maxFileSize: "Máx. {size} por archivo",
+      maxCombinedSize: "Máx. {size} combinado",
+      maxFiles: "Hasta {count} archivos",
+      maxPages: "Hasta {count} páginas",
+      maxRanges: "Hasta {count} rangos",
+    },
   },
   apiErrors: {
     invalid_content_type:

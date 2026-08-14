@@ -78,6 +78,21 @@ export type WorkspaceCommon = {
   fileSizeAndPage: string
   removeFile: string
   statusProcessingGeneric: string
+  limits: LimitsCopy
+}
+
+/**
+ * Copy for the reusable `LimitsNote` primitive. Each workspace assembles its
+ * own subset of these templated lines (via `formatMessage`) from the numeric
+ * constants that actually apply to it — never hardcoded numbers in copy.
+ */
+export type LimitsCopy = {
+  heading: string
+  maxFileSize: string
+  maxCombinedSize: string
+  maxFiles: string
+  maxPages: string
+  maxRanges: string
 }
 
 export type MergeWorkspaceCopy = {
@@ -93,6 +108,8 @@ export type MergeWorkspaceCopy = {
   statusSuccess: string
   statusError: string
   errorFallback: string
+  combinedSizeUsage: string
+  combinedSizeExceeded: string
 }
 
 export type SplitWorkspaceCopy = {

@@ -16,6 +16,7 @@ import {
   controlClassName,
   DropSurface,
   FileCard,
+  LimitsNote,
   SectionLabel,
   type WorkspaceStatus,
 } from "@/components/pdf/workspace-ui"
@@ -26,9 +27,10 @@ import type {
   ApiErrorDictionary,
   SplitWorkspaceCopy,
   ValidationDictionary,
+  WorkspaceCommon,
 } from "@/i18n/dictionaries/types"
 import { inspectSplitPdfRequest, splitPdfRequest } from "@/lib/api/pdf-client"
-import { MAX_SPLIT_RANGES } from "@/lib/pdf/limits"
+import { MAX_PDF_PAGE_COUNT, MAX_SPLIT_RANGES } from "@/lib/pdf/limits"
 import { cn, formatFileSize } from "@/lib/utils"
 import {
   MAX_PDF_FILE_SIZE_BYTES,
@@ -58,10 +60,12 @@ export function SplitPdfWorkspace({
   dict,
   validation,
   apiErrors,
+  workspaceCommon,
 }: {
   dict: SplitWorkspaceCopy
   validation: ValidationDictionary
   apiErrors: ApiErrorDictionary
+  workspaceCommon: WorkspaceCommon
 }) {
   const [file, setFile] = useState<File | null>(null)
   const [pageCount, setPageCount] = useState<number | null>(null)
@@ -446,6 +450,21 @@ export function SplitPdfWorkspace({
       </AnimatePresence>
 
       <AlertPanel messages={fileErrors} />
+
+      <LimitsNote
+        heading={workspaceCommon.limits.heading}
+        items={[
+          formatMessage(workspaceCommon.limits.maxFileSize, {
+            size: formatFileSize(MAX_PDF_FILE_SIZE_BYTES),
+          }),
+          formatMessage(workspaceCommon.limits.maxPages, {
+            count: MAX_PDF_PAGE_COUNT,
+          }),
+          formatMessage(workspaceCommon.limits.maxRanges, {
+            count: MAX_SPLIT_RANGES,
+          }),
+        ]}
+      />
 
       <ActionBar status={status} message={statusMessage}>
         <Button

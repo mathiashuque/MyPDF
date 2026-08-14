@@ -39,6 +39,7 @@ export default async function ConvertToPdfPage({ params }: PageProps) {
         dict={copy.workspace}
         converters={dict.converters}
         validation={dict.validation}
+        workspaceCommon={dict.workspaceCommon}
       />
     </ToolShell>
   )

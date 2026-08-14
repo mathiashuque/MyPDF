@@ -11,6 +11,7 @@ import {
   AlertPanel,
   DropSurface,
   FileCard,
+  LimitsNote,
   SectionLabel,
   type WorkspaceStatus,
 } from "@/components/pdf/workspace-ui"
@@ -21,9 +22,11 @@ import type {
   ApiErrorDictionary,
   MergeWorkspaceCopy,
   ValidationDictionary,
+  WorkspaceCommon,
 } from "@/i18n/dictionaries/types"
 import { mergePdfsRequest } from "@/lib/api/pdf-client"
-import { formatFileSize } from "@/lib/utils"
+import { MAX_MERGE_FILES, MAX_REQUEST_BYTES } from "@/lib/pdf/limits"
+import { cn, formatFileSize } from "@/lib/utils"
 import {
   MAX_PDF_FILE_SIZE_BYTES,
   PDF_MIME_TYPE,
@@ -46,17 +49,26 @@ export function MergePdfWorkspace({
   dict,
   validation,
   apiErrors,
+  workspaceCommon,
 }: {
   dict: MergeWorkspaceCopy
   validation: ValidationDictionary
   apiErrors: ApiErrorDictionary
+  workspaceCommon: WorkspaceCommon
 }) {
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([])
   const [status, setStatus] = useState<WorkspaceStatus>("idle")
   const [errors, setErrors] = useState<string[]>([])
   const listHeadingId = useId()
 
-  const canMerge = selectedFiles.length >= 2 && status !== "processing"
+  const combinedBytes = useMemo(
+    () => selectedFiles.reduce((total, entry) => total + entry.file.size, 0),
+    [selectedFiles]
+  )
+  const overCombinedLimit = combinedBytes > MAX_REQUEST_BYTES
+
+  const canMerge =
+    selectedFiles.length >= 2 && status !== "processing" && !overCombinedLimit
 
   const addFiles = useCallback(
     (incomingFiles: File[], rejections: FileRejection[]) => {
@@ -123,7 +135,12 @@ export function MergePdfWorkspace({
   }, [])
 
   const handleMerge = useCallback(async () => {
-    if (selectedFiles.length < 2 || status === "processing") return
+    if (
+      selectedFiles.length < 2 ||
+      status === "processing" ||
+      overCombinedLimit
+    )
+      return
 
     setStatus("processing")
     setErrors([])
@@ -145,7 +162,7 @@ export function MergePdfWorkspace({
       setErrors([getApiErrorMessage(error, apiErrors, dict.errorFallback)])
       setStatus("error")
     }
-  }, [selectedFiles, status, dict.errorFallback, apiErrors])
+  }, [selectedFiles, status, overCombinedLimit, dict.errorFallback, apiErrors])
 
   const statusMessage = useMemo(() => {
     switch (status) {
@@ -183,12 +200,27 @@ export function MergePdfWorkspace({
             exit="exit"
             className="flex flex-col gap-2.5"
           >
-            <SectionLabel id={listHeadingId}>
-              {formatMessage(dict.mergeOrderHeading, {
-                count: selectedFiles.length,
-                plural: selectedFiles.length === 1 ? "" : "s",
-              })}
-            </SectionLabel>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <SectionLabel id={listHeadingId}>
+                {formatMessage(dict.mergeOrderHeading, {
+                  count: selectedFiles.length,
+                  plural: selectedFiles.length === 1 ? "" : "s",
+                })}
+              </SectionLabel>
+              <p
+                className={cn(
+                  "text-xs font-medium",
+                  overCombinedLimit
+                    ? "text-destructive"
+                    : "text-muted-foreground"
+                )}
+              >
+                {formatMessage(dict.combinedSizeUsage, {
+                  used: formatFileSize(combinedBytes),
+                  max: formatFileSize(MAX_REQUEST_BYTES),
+                })}
+              </p>
+            </div>
             <ul
               aria-labelledby={listHeadingId}
               className="flex flex-col gap-2.5"
@@ -249,7 +281,34 @@ export function MergePdfWorkspace({
         )}
       </AnimatePresence>
 
-      <AlertPanel messages={errors} />
+      <AlertPanel
+        messages={
+          overCombinedLimit
+            ? [
+                ...errors,
+                formatMessage(dict.combinedSizeExceeded, {
+                  used: formatFileSize(combinedBytes),
+                  max: formatFileSize(MAX_REQUEST_BYTES),
+                }),
+              ]
+            : errors
+        }
+      />
+
+      <LimitsNote
+        heading={workspaceCommon.limits.heading}
+        items={[
+          formatMessage(workspaceCommon.limits.maxFileSize, {
+            size: formatFileSize(MAX_PDF_FILE_SIZE_BYTES),
+          }),
+          formatMessage(workspaceCommon.limits.maxCombinedSize, {
+            size: formatFileSize(MAX_REQUEST_BYTES),
+          }),
+          formatMessage(workspaceCommon.limits.maxFiles, {
+            count: MAX_MERGE_FILES,
+          }),
+        ]}
+      />
 
       <ActionBar status={status} message={statusMessage}>
         <Button
