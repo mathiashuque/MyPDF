@@ -14,6 +14,7 @@ import {
 } from "@/components/motion/variants"
 import { Button } from "@/components/ui/button"
 import { siteConfig } from "@/config/site"
+import { TOOL_CATALOG, type ToolId } from "@/config/tools"
 import { LOCALES, type Locale, localizePath, stripLocale } from "@/i18n/config"
 import type { Dictionary } from "@/i18n/dictionaries"
 import { cn } from "@/lib/utils"
@@ -62,6 +63,14 @@ function useLocationHash() {
   )
 }
 
+/** `ToolId` uses kebab-case; `dict.nav.links` keys are camelCase. */
+const NAV_LINK_KEY: Record<ToolId, keyof Dictionary["nav"]["links"]> = {
+  merge: "merge",
+  split: "split",
+  "convert-to": "convertTo",
+  "convert-from": "convertFrom",
+}
+
 const mobileItem = {
   hidden: { opacity: 0, x: -8 },
   visible: { opacity: 1, x: 0 },
@@ -78,18 +87,10 @@ export function Navbar({ lang, dict }: { lang: Locale; dict: Dictionary }) {
   const unprefixedPath = stripLocale(pathname)
   const suffix = `${search}${hash}`
 
-  const navLinks: NavLink[] = [
-    { href: localizePath(lang, "/merge-pdf"), label: dict.nav.links.merge },
-    { href: localizePath(lang, "/split-pdf"), label: dict.nav.links.split },
-    {
-      href: localizePath(lang, "/convert-to-pdf"),
-      label: dict.nav.links.convertTo,
-    },
-    {
-      href: localizePath(lang, "/convert-from-pdf"),
-      label: dict.nav.links.convertFrom,
-    },
-  ]
+  const navLinks: NavLink[] = TOOL_CATALOG.map((tool) => ({
+    href: localizePath(lang, tool.route),
+    label: dict.nav.links[NAV_LINK_KEY[tool.id]],
+  }))
 
   /**
    * The active indicator is a single shared-layout element per surface, so

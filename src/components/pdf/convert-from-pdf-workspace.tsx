@@ -14,13 +14,15 @@ import {
   type WorkspaceStatus,
 } from "@/components/pdf/workspace-ui"
 import { Button } from "@/components/ui/button"
+import { getApiErrorMessage } from "@/i18n/api-error-message"
 import { formatMessage } from "@/i18n/format"
 import type {
+  ApiErrorDictionary,
   ConvertFromFormatCopy,
   ConvertFromWorkspaceCopy,
   ValidationDictionary,
 } from "@/i18n/dictionaries/types"
-import { ApiClientError, convertFromPdfRequest } from "@/lib/api/pdf-client"
+import { convertFromPdfRequest } from "@/lib/api/pdf-client"
 import {
   CONVERT_FROM_FORMAT_META,
   CONVERT_FROM_FORMAT_ORDER,
@@ -42,10 +44,12 @@ export function ConvertFromPdfWorkspace({
   dict,
   formats,
   validation,
+  apiErrors,
 }: {
   dict: ConvertFromWorkspaceCopy
   formats: Record<ConvertFromFormat, ConvertFromFormatCopy>
   validation: ValidationDictionary
+  apiErrors: ApiErrorDictionary
 }) {
   const [file, setFile] = useState<File | null>(null)
   const [format, setFormat] = useState<ConvertFromFormat>("docx")
@@ -115,12 +119,10 @@ export function ConvertFromPdfWorkspace({
       URL.revokeObjectURL(url)
       setStatus("success")
     } catch (error) {
-      const message =
-        error instanceof ApiClientError ? error.message : dict.errorFallback
-      setErrors([message])
+      setErrors([getApiErrorMessage(error, apiErrors, dict.errorFallback)])
       setStatus("error")
     }
-  }, [file, format, status, dict.errorFallback])
+  }, [file, format, status, dict.errorFallback, apiErrors])
 
   const statusMessage = useMemo(() => {
     switch (status) {

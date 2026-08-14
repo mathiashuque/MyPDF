@@ -47,6 +47,12 @@ export default async function Home({ params }: PageProps) {
           {dict.home.toolsHeading}
         </SectionHeading>
         <ToolShowcase dict={dict} lang={l} />
+        <p className="text-muted-foreground max-w-prose text-sm">
+          <span className="text-foreground font-medium">
+            {dict.home.capability.heading}:
+          </span>{" "}
+          {dict.home.capability.summary}
+        </p>
       </section>
 
       <section aria-labelledby="value-heading" className="flex flex-col gap-8">

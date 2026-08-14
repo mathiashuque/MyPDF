@@ -1,6 +1,27 @@
+import type { ToolId } from "@/config/tools"
+import type { ApiErrorCode } from "@/lib/server/pdf/errors"
+
+/**
+ * Localized copy for every stable API error code, keyed by code so a
+ * missing translation fails `tsc` instead of silently falling through to
+ * `errorFallback` at runtime. Workspaces look up the code from
+ * `ApiClientError` here first, and only fall back to the tool's generic
+ * `errorFallback` copy for unrecognized/unknown codes.
+ */
+export type ApiErrorDictionary = Record<ApiErrorCode, string>
+
 export type ToolCard = {
   label: string
   description: string
+}
+
+/** Per-tool copy keyed by the catalog's stable `ToolId`, not array position. */
+export type ToolCardDictionary = Record<ToolId, ToolCard>
+
+/** Localized "processed in your browser" / "processed on our server" labels. */
+export type ProcessingLocationDictionary = {
+  browser: string
+  server: string
 }
 
 export type ValueCard = {
@@ -169,13 +190,18 @@ export type Dictionary = {
     toolsHeading: string
     whyHeading: string
     howHeading: string
-    tools: ToolCard[]
+    tools: ToolCardDictionary
     values: ValueCard[]
     steps: StepCard[]
     cta: {
       title: string
       description: string
       button: string
+    }
+    processingLocation: ProcessingLocationDictionary
+    capability: {
+      heading: string
+      summary: string
     }
   }
   pages: {
@@ -194,4 +220,5 @@ export type Dictionary = {
   >
   validation: ValidationDictionary
   workspaceCommon: WorkspaceCommon
+  apiErrors: ApiErrorDictionary
 }

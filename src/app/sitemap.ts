@@ -1,16 +1,11 @@
 import type { MetadataRoute } from "next"
 
 import { siteConfig } from "@/config/site"
+import { TOOL_CATALOG } from "@/config/tools"
 import { LOCALES, localizePath } from "@/i18n/config"
 import { localeAlternates } from "@/i18n/metadata"
 
-const routes = [
-  "/",
-  "/merge-pdf",
-  "/split-pdf",
-  "/convert-to-pdf",
-  "/convert-from-pdf",
-]
+const routes = ["/", ...TOOL_CATALOG.map((tool) => tool.route)]
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return routes.flatMap((route) => {

@@ -44,6 +44,7 @@ export default async function ConvertFromPdfPage({ params }: PageProps) {
         dict={copy.workspace}
         formats={dict.convertFromFormats}
         validation={dict.validation}
+        apiErrors={dict.apiErrors}
       />
     </ToolShell>
   )

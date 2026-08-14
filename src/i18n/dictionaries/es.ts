@@ -37,26 +37,25 @@ const es: Dictionary = {
     toolsHeading: "Todas las herramientas en un solo lugar",
     whyHeading: "Por qué MyPDF",
     howHeading: "Cómo funciona",
-    tools: [
-      {
+    tools: {
+      merge: {
         label: "Combinar PDF",
         description:
           "Combina varios archivos PDF en un solo documento ordenado.",
       },
-      {
+      split: {
         label: "Dividir PDF",
-        description:
-          "Extrae rangos de páginas o separa un PDF en varios archivos.",
+        description: "Divide todo el documento en las partes que elijas.",
       },
-      {
+      "convert-to": {
         label: "Convertir a PDF",
         description: "Convierte imágenes, documentos y hojas de cálculo a PDF.",
       },
-      {
+      "convert-from": {
         label: "Convertir desde PDF",
         description: "Exporta el contenido de un PDF a formatos editables.",
       },
-    ],
+    },
     values: [
       {
         title: "Procesamiento efímero",
@@ -95,6 +94,16 @@ const es: Dictionary = {
         "Combina archivos PDF en segundos — sin necesidad de cuenta.",
       button: "Combinar PDF",
     },
+    processingLocation: {
+      browser: "Se procesa en tu navegador — no se sube nada.",
+      server:
+        "Se procesa en nuestro servidor — solo para esta solicitud, no se almacena.",
+    },
+    capability: {
+      heading: "Qué sale de tu dispositivo",
+      summary:
+        "Convertir a PDF se ejecuta completamente en tu navegador; tu archivo nunca sale de tu dispositivo. Combinar, Dividir y Convertir desde PDF suben tu archivo para un procesamiento breve en memoria, que se descarta en cuanto se devuelve el resultado.",
+    },
   },
   pages: {
     merge: {
@@ -129,7 +138,7 @@ const es: Dictionary = {
         "Divide un PDF en rangos de páginas y descarga los resultados como un archivo ZIP.",
       h1: "Dividir PDF",
       intro: [
-        "Divide un solo PDF en varios archivos por rango de páginas. Añade un PDF, define los rangos que quieras y divídelo. Tu archivo se envía a esta aplicación para su procesamiento y se descarta de inmediato después de devolver el resultado — no se almacena. Mantén esta página abierta hasta que comience la descarga; esta versión es más adecuada para archivos pequeños.",
+        "Divide un solo PDF en varios archivos dividiendo todo el documento en las partes que elijas — cada parte es un rango contiguo y sin superposiciones, y juntas cubren el PDF completo desde la primera página hasta la última. Añade un PDF, marca dónde debe terminar cada parte y divídelo. Tu archivo se envía a esta aplicación para su procesamiento y se descarta de inmediato después de devolver el resultado — no se almacena. Mantén esta página abierta hasta que comience la descarga; esta versión es más adecuada para archivos pequeños.",
       ],
       workspace: {
         dropzoneLabel: "Selecciona un archivo PDF para dividir",
@@ -305,6 +314,36 @@ const es: Dictionary = {
     fileSizeAndPage: "{size} · {count} página{plural}",
     removeFile: "Eliminar {name}",
     statusProcessingGeneric: "Procesando…",
+  },
+  apiErrors: {
+    invalid_content_type:
+      "No se pudo procesar la solicitud. Inténtalo de nuevo.",
+    invalid_field:
+      "Falta información necesaria en la solicitud. Inténtalo de nuevo.",
+    missing_file:
+      "No se recibió ningún archivo. Selecciona un archivo e inténtalo de nuevo.",
+    invalid_file_type: "Este tipo de archivo no es compatible.",
+    empty_file: "El archivo seleccionado está vacío.",
+    file_too_large: "El archivo seleccionado es demasiado grande.",
+    too_many_files: "Se seleccionaron demasiados archivos.",
+    not_enough_files: "Selecciona al menos dos archivos para continuar.",
+    request_too_large:
+      "La carga combinada es demasiado grande. Prueba con menos archivos o más pequeños.",
+    unreadable_pdf: "No se pudo leer este PDF. Es posible que esté dañado.",
+    page_count_exceeded:
+      "Este PDF tiene demasiadas páginas para esta herramienta.",
+    invalid_ranges:
+      "Los rangos de páginas no son válidos. Revísalos e inténtalo de nuevo.",
+    output_count_exceeded: "Esto generaría demasiados archivos de salida.",
+    encrypted_pdf:
+      "Este PDF está protegido con contraseña y no se puede procesar.",
+    no_extractable_text: "No se encontró texto legible en este PDF.",
+    text_too_long:
+      "El contenido de texto de este PDF es demasiado grande para esta herramienta.",
+    invalid_format: "El formato seleccionado no es compatible.",
+    rate_limited:
+      "Demasiadas solicitudes. Espera un momento e inténtalo de nuevo.",
+    internal_error: "Algo salió mal al procesar tu solicitud.",
   },
 }
 
