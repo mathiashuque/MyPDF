@@ -37,24 +37,24 @@ const en: Dictionary = {
     toolsHeading: "Every tool, one place",
     whyHeading: "Why MyPDF",
     howHeading: "How it works",
-    tools: [
-      {
+    tools: {
+      merge: {
         label: "Merge PDF",
         description: "Combine multiple PDFs into a single, ordered document.",
       },
-      {
+      split: {
         label: "Split PDF",
-        description: "Pull out page ranges or break a PDF into separate files.",
+        description: "Divide the whole document into the parts you choose.",
       },
-      {
+      "convert-to": {
         label: "Convert to PDF",
         description: "Turn images, documents, and spreadsheets into PDF.",
       },
-      {
+      "convert-from": {
         label: "Convert from PDF",
         description: "Export a PDF's content to editable document formats.",
       },
-    ],
+    },
     values: [
       {
         title: "Short-lived processing",
@@ -89,6 +89,16 @@ const en: Dictionary = {
       description: "Merge PDFs in seconds — no account needed.",
       button: "Merge PDFs",
     },
+    processingLocation: {
+      browser: "Processed in your browser — nothing is uploaded.",
+      server:
+        "Processed on our server — sent for this request only, not stored.",
+    },
+    capability: {
+      heading: "What leaves your device",
+      summary:
+        "Convert to PDF runs entirely in your browser; your file never leaves your device. Merge, Split, and Convert from PDF upload your file for short-lived, in-memory processing and it is discarded once the result is returned.",
+    },
   },
   pages: {
     merge: {
@@ -121,7 +131,7 @@ const en: Dictionary = {
         "Split a PDF into page ranges and download the results as a ZIP archive.",
       h1: "Split PDF",
       intro: [
-        "Divide a single PDF into multiple files by page range. Add a PDF, define the ranges you want, and split. Your file is sent to this app for processing and is discarded immediately after the result is returned — it is not stored. Keep this page open until your download begins; this version is best suited to small files.",
+        "Divide a single PDF into multiple files by dividing every page of the document into the parts you choose — each part is a contiguous, non-overlapping range, and together the parts cover the whole PDF from first page to last. Add a PDF, mark where each part should end, and split. Your file is sent to this app for processing and is discarded immediately after the result is returned — it is not stored. Keep this page open until your download begins; this version is best suited to small files.",
       ],
       workspace: {
         dropzoneLabel: "Select a PDF file to split",
@@ -292,6 +302,30 @@ const en: Dictionary = {
     fileSizeAndPage: "{size} · {count} page{plural}",
     removeFile: "Remove {name}",
     statusProcessingGeneric: "Processing…",
+  },
+  apiErrors: {
+    invalid_content_type:
+      "The request could not be processed. Please try again.",
+    invalid_field:
+      "The request is missing required information. Please try again.",
+    missing_file: "No file was received. Please select a file and try again.",
+    invalid_file_type: "This file type is not supported.",
+    empty_file: "The selected file is empty.",
+    file_too_large: "The selected file is too large.",
+    too_many_files: "Too many files were selected.",
+    not_enough_files: "Select at least two files to continue.",
+    request_too_large:
+      "The combined upload is too large. Try fewer or smaller files.",
+    unreadable_pdf: "This PDF could not be read. It may be corrupted.",
+    page_count_exceeded: "This PDF has too many pages for this tool.",
+    invalid_ranges: "The page ranges are invalid. Review them and try again.",
+    output_count_exceeded: "This would produce too many output files.",
+    encrypted_pdf: "This PDF is password-protected and cannot be processed.",
+    no_extractable_text: "No readable text could be found in this PDF.",
+    text_too_long: "This PDF's text content is too large for this tool.",
+    invalid_format: "The selected format is not supported.",
+    rate_limited: "Too many requests. Please wait a moment and try again.",
+    internal_error: "Something went wrong while processing your request.",
   },
 }
 

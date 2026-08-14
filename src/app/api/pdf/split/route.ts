@@ -1,5 +1,7 @@
 import { z } from "zod"
 
+import { MAX_SPLIT_RANGES } from "@/lib/pdf/limits"
+import { logOperation } from "@/lib/server/pdf/diagnostics"
 import { ApiError, apiErrorResponseFromUnknown } from "@/lib/server/pdf/errors"
 import { contentDispositionAttachment } from "@/lib/server/pdf/filename"
 import { isRateLimited } from "@/lib/server/pdf/rate-limit"
@@ -18,7 +20,7 @@ const rangeSchema = z.object({
   to: z.string(),
 })
 
-const rangesSchema = z.array(rangeSchema).min(1).max(200)
+const rangesSchema = z.array(rangeSchema).min(1).max(MAX_SPLIT_RANGES)
 
 function parseRangesField(formData: FormData): PageRange[] {
   const raw = formData.get("ranges")
@@ -56,6 +58,9 @@ function parseRangesField(formData: FormData): PageRange[] {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const startedAt = Date.now()
+  let inputBytes = 0
+  let pageCount: number | undefined
   try {
     if (isRateLimited(request)) {
       throw new ApiError(
@@ -76,10 +81,11 @@ export async function POST(request: Request): Promise<Response> {
 
     const formData = await request.formData()
     const file = extractSinglePdf(formData, "file")
+    inputBytes = file.size
     const ranges = parseRangesField(formData)
 
     // Page count is derived from the file itself, never trusted from the client.
-    const pageCount = await getPdfPageCount(file)
+    pageCount = await getPdfPageCount(file)
 
     const validation = validatePageRanges(ranges, pageCount)
     if (!validation.valid) {
@@ -94,6 +100,14 @@ export async function POST(request: Request): Promise<Response> {
 
     const zipBytes = await splitPdfToZip(file, validation.ranges)
 
+    logOperation({
+      operation: "split",
+      durationMs: Date.now() - startedAt,
+      outcome: "success",
+      inputBytes,
+      pageCount,
+    })
+
     return new Response(new Uint8Array(zipBytes), {
       status: 200,
       headers: {
@@ -103,6 +117,14 @@ export async function POST(request: Request): Promise<Response> {
       },
     })
   } catch (error) {
+    logOperation({
+      operation: "split",
+      durationMs: Date.now() - startedAt,
+      outcome: "error",
+      code: error instanceof ApiError ? error.code : undefined,
+      inputBytes,
+      pageCount,
+    })
     return apiErrorResponseFromUnknown(error)
   }
 }

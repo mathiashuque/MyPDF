@@ -35,7 +35,11 @@ export default async function MergePdfPage({ params }: PageProps) {
 
   return (
     <ToolShell tool="merge" icon={Combine} heading={copy.h1} intro={copy.intro}>
-      <MergePdfWorkspace dict={copy.workspace} validation={dict.validation} />
+      <MergePdfWorkspace
+        dict={copy.workspace}
+        validation={dict.validation}
+        apiErrors={dict.apiErrors}
+      />
     </ToolShell>
   )
 }

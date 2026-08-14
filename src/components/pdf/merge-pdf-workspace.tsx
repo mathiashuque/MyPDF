@@ -15,12 +15,14 @@ import {
   type WorkspaceStatus,
 } from "@/components/pdf/workspace-ui"
 import { Button } from "@/components/ui/button"
+import { getApiErrorMessage } from "@/i18n/api-error-message"
 import { formatMessage } from "@/i18n/format"
 import type {
+  ApiErrorDictionary,
   MergeWorkspaceCopy,
   ValidationDictionary,
 } from "@/i18n/dictionaries/types"
-import { ApiClientError, mergePdfsRequest } from "@/lib/api/pdf-client"
+import { mergePdfsRequest } from "@/lib/api/pdf-client"
 import { formatFileSize } from "@/lib/utils"
 import {
   MAX_PDF_FILE_SIZE_BYTES,
@@ -43,9 +45,11 @@ function createFileId(file: File): string {
 export function MergePdfWorkspace({
   dict,
   validation,
+  apiErrors,
 }: {
   dict: MergeWorkspaceCopy
   validation: ValidationDictionary
+  apiErrors: ApiErrorDictionary
 }) {
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([])
   const [status, setStatus] = useState<WorkspaceStatus>("idle")
@@ -138,12 +142,10 @@ export function MergePdfWorkspace({
       URL.revokeObjectURL(url)
       setStatus("success")
     } catch (error) {
-      const message =
-        error instanceof ApiClientError ? error.message : dict.errorFallback
-      setErrors([message])
+      setErrors([getApiErrorMessage(error, apiErrors, dict.errorFallback)])
       setStatus("error")
     }
-  }, [selectedFiles, status, dict.errorFallback])
+  }, [selectedFiles, status, dict.errorFallback, apiErrors])
 
   const statusMessage = useMemo(() => {
     switch (status) {

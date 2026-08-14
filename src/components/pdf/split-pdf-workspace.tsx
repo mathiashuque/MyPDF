@@ -20,16 +20,15 @@ import {
   type WorkspaceStatus,
 } from "@/components/pdf/workspace-ui"
 import { Button } from "@/components/ui/button"
+import { getApiErrorMessage } from "@/i18n/api-error-message"
 import { formatMessage } from "@/i18n/format"
 import type {
+  ApiErrorDictionary,
   SplitWorkspaceCopy,
   ValidationDictionary,
 } from "@/i18n/dictionaries/types"
-import {
-  ApiClientError,
-  inspectSplitPdfRequest,
-  splitPdfRequest,
-} from "@/lib/api/pdf-client"
+import { inspectSplitPdfRequest, splitPdfRequest } from "@/lib/api/pdf-client"
+import { MAX_SPLIT_RANGES } from "@/lib/pdf/limits"
 import { cn, formatFileSize } from "@/lib/utils"
 import {
   MAX_PDF_FILE_SIZE_BYTES,
@@ -58,9 +57,11 @@ const numberInputClassName = cn(
 export function SplitPdfWorkspace({
   dict,
   validation,
+  apiErrors,
 }: {
   dict: SplitWorkspaceCopy
   validation: ValidationDictionary
+  apiErrors: ApiErrorDictionary
 }) {
   const [file, setFile] = useState<File | null>(null)
   const [pageCount, setPageCount] = useState<number | null>(null)
@@ -83,13 +84,11 @@ export function SplitPdfWorkspace({
         setRanges([{ id: createRangeId(), from: "1", to: String(count) }])
         setStatus("ready")
       } catch (error) {
-        const message =
-          error instanceof ApiClientError ? error.message : dict.readFallback
-        setFileErrors([message])
+        setFileErrors([getApiErrorMessage(error, apiErrors, dict.readFallback)])
         setStatus("error")
       }
     },
-    [dict.readFallback]
+    [dict.readFallback, apiErrors]
   )
 
   const onDrop = useCallback(
@@ -153,6 +152,7 @@ export function SplitPdfWorkspace({
   }, [])
 
   const splittableRangeId = useMemo(() => {
+    if (ranges.length >= MAX_SPLIT_RANGES) return null
     for (const range of ranges) {
       const from = Number(range.from)
       const to = Number(range.to)
@@ -228,12 +228,10 @@ export function SplitPdfWorkspace({
       URL.revokeObjectURL(url)
       setStatus("success")
     } catch (error) {
-      const message =
-        error instanceof ApiClientError ? error.message : dict.errorFallback
-      setFileErrors([message])
+      setFileErrors([getApiErrorMessage(error, apiErrors, dict.errorFallback)])
       setStatus("error")
     }
-  }, [file, ranges, validationResult, status, dict.errorFallback])
+  }, [file, ranges, validationResult, status, dict.errorFallback, apiErrors])
 
   const statusMessage = useMemo(() => {
     switch (status) {

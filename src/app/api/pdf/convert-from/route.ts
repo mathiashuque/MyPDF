@@ -2,6 +2,7 @@ import {
   CONVERT_FROM_FORMATS,
   isConvertFromFormat,
 } from "@/lib/server/pdf/convert-from-registry"
+import { logOperation } from "@/lib/server/pdf/diagnostics"
 import { ApiError, apiErrorResponseFromUnknown } from "@/lib/server/pdf/errors"
 import { extractPdfDocument } from "@/lib/server/pdf/extract/pdfjs-extract"
 import {
@@ -22,6 +23,8 @@ function baseFileName(fileName: string): string {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const startedAt = Date.now()
+  let inputBytes = 0
   try {
     if (isRateLimited(request)) {
       throw new ApiError(
@@ -42,6 +45,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const formData = await request.formData()
     const file = extractSinglePdf(formData, "file")
+    inputBytes = file.size
 
     const formatField = formData.get("format")
     if (typeof formatField !== "string" || !isConvertFromFormat(formatField)) {
@@ -60,6 +64,13 @@ export async function POST(request: Request): Promise<Response> {
 
     const filename = `${baseFileName(file.name)}.${meta.extension}`
 
+    logOperation({
+      operation: "convert-from",
+      durationMs: Date.now() - startedAt,
+      outcome: "success",
+      inputBytes,
+    })
+
     return new Response(new Uint8Array(output), {
       status: 200,
       headers: {
@@ -69,6 +80,13 @@ export async function POST(request: Request): Promise<Response> {
       },
     })
   } catch (error) {
+    logOperation({
+      operation: "convert-from",
+      durationMs: Date.now() - startedAt,
+      outcome: "error",
+      code: error instanceof ApiError ? error.code : undefined,
+      inputBytes,
+    })
     return apiErrorResponseFromUnknown(error)
   }
 }

@@ -1,4 +1,5 @@
 import { PDF_MIME_TYPE } from "@/lib/pdf/limits"
+import { logOperation } from "@/lib/server/pdf/diagnostics"
 import { ApiError, apiErrorResponseFromUnknown } from "@/lib/server/pdf/errors"
 import { contentDispositionAttachment } from "@/lib/server/pdf/filename"
 import { mergePdfFiles } from "@/lib/server/pdf/merge"
@@ -11,6 +12,8 @@ export const runtime = "nodejs"
 export const maxDuration = 30
 
 export async function POST(request: Request): Promise<Response> {
+  const startedAt = Date.now()
+  let inputBytes = 0
   try {
     if (isRateLimited(request)) {
       throw new ApiError(
@@ -31,6 +34,7 @@ export async function POST(request: Request): Promise<Response> {
 
     const formData = await request.formData()
     const files = extractOrderedPdfs(formData, "files")
+    inputBytes = files.reduce((sum, file) => sum + file.size, 0)
 
     if (files.length < 2) {
       throw new ApiError(
@@ -42,6 +46,13 @@ export async function POST(request: Request): Promise<Response> {
 
     const mergedBytes = await mergePdfFiles(files)
 
+    logOperation({
+      operation: "merge",
+      durationMs: Date.now() - startedAt,
+      outcome: "success",
+      inputBytes,
+    })
+
     return new Response(new Uint8Array(mergedBytes), {
       status: 200,
       headers: {
@@ -51,6 +62,13 @@ export async function POST(request: Request): Promise<Response> {
       },
     })
   } catch (error) {
+    logOperation({
+      operation: "merge",
+      durationMs: Date.now() - startedAt,
+      outcome: "error",
+      code: error instanceof ApiError ? error.code : undefined,
+      inputBytes,
+    })
     return apiErrorResponseFromUnknown(error)
   }
 }
