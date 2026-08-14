@@ -313,6 +313,15 @@ const en: Dictionary = {
       maxPages: "Up to {count} pages",
       maxRanges: "Up to {count} ranges",
     },
+    result: {
+      heading: "Result",
+      filenameAndSize: "{name} · {size}",
+      downloadButton: "Download",
+      clearButton: "Clear result",
+      processAnotherButton: "Process another file",
+      cancelButton: "Cancel",
+      statusCancelled: "Cancelled.",
+    },
   },
   apiErrors: {
     invalid_content_type:

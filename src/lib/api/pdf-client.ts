@@ -52,54 +52,72 @@ async function errorFromResponse(response: Response): Promise<ApiClientError> {
   )
 }
 
-async function postForBlob(url: string, formData: FormData): Promise<Blob> {
-  const response = await fetch(url, { method: "POST", body: formData })
+async function postForBlob(
+  url: string,
+  formData: FormData,
+  signal?: AbortSignal
+): Promise<Blob> {
+  const response = await fetch(url, { method: "POST", body: formData, signal })
   if (!response.ok) {
     throw await errorFromResponse(response)
   }
   return response.blob()
 }
 
-async function postForJson<T>(url: string, formData: FormData): Promise<T> {
-  const response = await fetch(url, { method: "POST", body: formData })
+async function postForJson<T>(
+  url: string,
+  formData: FormData,
+  signal?: AbortSignal
+): Promise<T> {
+  const response = await fetch(url, { method: "POST", body: formData, signal })
   if (!response.ok) {
     throw await errorFromResponse(response)
   }
   return response.json() as Promise<T>
 }
 
-export async function mergePdfsRequest(files: File[]): Promise<Blob> {
+export async function mergePdfsRequest(
+  files: File[],
+  signal?: AbortSignal
+): Promise<Blob> {
   const formData = new FormData()
   for (const file of files) {
     formData.append("files", file)
   }
-  return postForBlob("/api/pdf/merge", formData)
+  return postForBlob("/api/pdf/merge", formData, signal)
 }
 
 export async function inspectSplitPdfRequest(
-  file: File
+  file: File,
+  signal?: AbortSignal
 ): Promise<{ pageCount: number }> {
   const formData = new FormData()
   formData.append("file", file)
-  return postForJson<{ pageCount: number }>("/api/pdf/split/inspect", formData)
+  return postForJson<{ pageCount: number }>(
+    "/api/pdf/split/inspect",
+    formData,
+    signal
+  )
 }
 
 export async function splitPdfRequest(
   file: File,
-  ranges: PageRange[]
+  ranges: PageRange[],
+  signal?: AbortSignal
 ): Promise<Blob> {
   const formData = new FormData()
   formData.append("file", file)
   formData.append("ranges", JSON.stringify(ranges))
-  return postForBlob("/api/pdf/split", formData)
+  return postForBlob("/api/pdf/split", formData, signal)
 }
 
 export async function convertFromPdfRequest(
   file: File,
-  format: ConvertFromFormat
+  format: ConvertFromFormat,
+  signal?: AbortSignal
 ): Promise<Blob> {
   const formData = new FormData()
   formData.append("file", file)
   formData.append("format", format)
-  return postForBlob("/api/pdf/convert-from", formData)
+  return postForBlob("/api/pdf/convert-from", formData, signal)
 }

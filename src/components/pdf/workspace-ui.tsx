@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react"
 import {
   AlertCircle,
   CheckCircle2,
+  Download,
   Info,
   Loader2,
   UploadCloud,
@@ -17,6 +18,9 @@ import {
   listItem,
   snapTransition,
 } from "@/components/motion/variants"
+import { Button } from "@/components/ui/button"
+import { formatMessage } from "@/i18n/format"
+import type { ResultCopy } from "@/i18n/dictionaries/types"
 import { cn } from "@/lib/utils"
 
 export type WorkspaceStatus =
@@ -215,6 +219,69 @@ export function NotePanel({ messages }: { messages: string[] }) {
         </motion.div>
       )}
     </AnimatePresence>
+  )
+}
+
+/**
+ * Retained-result display shown once a workspace has produced output. The
+ * blob and its object URL stay alive (owned by `useToolResult`) so the
+ * "Download" button here re-triggers a download from the same URL rather
+ * than a synthetic click-then-revoke — the user can download again as many
+ * times as they like until they clear or replace the result.
+ */
+export function ResultPanel({
+  copy,
+  filename,
+  formattedSize,
+  onDownload,
+  onClear,
+  onProcessAnother,
+}: {
+  copy: ResultCopy
+  filename: string
+  formattedSize: string
+  onDownload: () => void
+  onClear: () => void
+  onProcessAnother: () => void
+}) {
+  return (
+    <motion.div
+      layout
+      variants={disclosure}
+      initial="hidden"
+      animate="visible"
+      exit="exit"
+      transition={baseTransition}
+      className="border-border bg-surface-raised shadow-card flex flex-col gap-3 rounded-xl border p-3.5"
+    >
+      <div className="min-w-0">
+        <p className="text-muted-foreground text-xs font-medium">
+          {copy.heading}
+        </p>
+        <p className="truncate text-sm font-medium">
+          {formatMessage(copy.filenameAndSize, {
+            name: filename,
+            size: formattedSize,
+          })}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="tool" size="sm" onClick={onDownload}>
+          <Download aria-hidden /> {copy.downloadButton}
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={onClear}>
+          {copy.clearButton}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onProcessAnother}
+        >
+          {copy.processAnotherButton}
+        </Button>
+      </div>
+    </motion.div>
   )
 }
 

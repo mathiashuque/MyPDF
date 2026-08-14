@@ -15,9 +15,14 @@ import {
   FileCard,
   LimitsNote,
   NotePanel,
+  ResultPanel,
   SectionLabel,
   type WorkspaceStatus,
 } from "@/components/pdf/workspace-ui"
+import {
+  triggerDownload,
+  useToolResult,
+} from "@/components/pdf/use-tool-result"
 import { Button } from "@/components/ui/button"
 import { formatMessage } from "@/i18n/format"
 import type {
@@ -130,6 +135,7 @@ export function ConvertToPdfWorkspace({
   const listHeadingId = useId()
   const sheetSelectId = useId()
   const pageSizeId = useId()
+  const { result, setToolResult, clearResult } = useToolResult()
 
   const meta = CONVERTERS[format]
   const metaCopy = converters[format]
@@ -142,8 +148,9 @@ export function ConvertToPdfWorkspace({
     setXlsxSheetName(null)
     setErrors([])
     setWarnings([])
+    clearResult()
     setStatus("idle")
-  }, [])
+  }, [clearResult])
 
   const selectFormat = useCallback(
     (nextFormat: ConverterId) => {
@@ -296,14 +303,8 @@ export function ConvertToPdfWorkspace({
         format === "jpeg"
           ? "images.pdf"
           : toPdfFileName((sourceFile as File).name)
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement("a")
-      link.href = url
-      link.download = downloadName
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      const url = setToolResult(blob, downloadName)
+      triggerDownload(url, downloadName)
       setWarnings(result.warnings)
       setStatus("success")
     } catch (error) {
@@ -319,6 +320,7 @@ export function ConvertToPdfWorkspace({
     xlsxWorkbook,
     xlsxSheetName,
     dict.errorFallback,
+    setToolResult,
   ])
 
   const statusMessage = useMemo(() => {
@@ -568,6 +570,19 @@ export function ConvertToPdfWorkspace({
           }),
         ]}
       />
+
+      <AnimatePresence initial={false}>
+        {result && (
+          <ResultPanel
+            copy={workspaceCommon.result}
+            filename={result.filename}
+            formattedSize={formatFileSize(result.size)}
+            onDownload={() => triggerDownload(result.url, result.filename)}
+            onClear={clearResult}
+            onProcessAnother={resetSelection}
+          />
+        )}
+      </AnimatePresence>
 
       <ActionBar status={status} message={statusMessage}>
         <Button

@@ -325,6 +325,15 @@ const es: Dictionary = {
       maxPages: "Hasta {count} páginas",
       maxRanges: "Hasta {count} rangos",
     },
+    result: {
+      heading: "Resultado",
+      filenameAndSize: "{name} · {size}",
+      downloadButton: "Descargar",
+      clearButton: "Borrar resultado",
+      processAnotherButton: "Procesar otro archivo",
+      cancelButton: "Cancelar",
+      statusCancelled: "Cancelado.",
+    },
   },
   apiErrors: {
     invalid_content_type:

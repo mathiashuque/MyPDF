@@ -1,9 +1,9 @@
 "use client"
 
-import { useCallback, useId, useMemo, useState } from "react"
+import { useCallback, useId, useMemo, useRef, useState } from "react"
 import { useDropzone, type FileRejection } from "react-dropzone"
 import { AnimatePresence, motion } from "motion/react"
-import { Loader2, Plus, X } from "lucide-react"
+import { Plus, X } from "lucide-react"
 
 import {
   baseTransition,
@@ -17,9 +17,14 @@ import {
   DropSurface,
   FileCard,
   LimitsNote,
+  ResultPanel,
   SectionLabel,
   type WorkspaceStatus,
 } from "@/components/pdf/workspace-ui"
+import {
+  triggerDownload,
+  useToolResult,
+} from "@/components/pdf/use-tool-result"
 import { Button } from "@/components/ui/button"
 import { getApiErrorMessage } from "@/i18n/api-error-message"
 import { formatMessage } from "@/i18n/format"
@@ -72,7 +77,10 @@ export function SplitPdfWorkspace({
   const [ranges, setRanges] = useState<PageRange[]>([])
   const [status, setStatus] = useState<WorkspaceStatus>("idle")
   const [fileErrors, setFileErrors] = useState<string[]>([])
+  const [cancelled, setCancelled] = useState(false)
   const rangesHeadingId = useId()
+  const abortControllerRef = useRef<AbortController | null>(null)
+  const { result, setToolResult, clearResult } = useToolResult()
 
   const resetForNewFile = useCallback(
     async (nextFile: File) => {
@@ -80,6 +88,8 @@ export function SplitPdfWorkspace({
       setPageCount(null)
       setRanges([])
       setFileErrors([])
+      setCancelled(false)
+      clearResult()
       setStatus("idle")
 
       try {
@@ -92,7 +102,7 @@ export function SplitPdfWorkspace({
         setStatus("error")
       }
     },
-    [dict.readFallback, apiErrors]
+    [dict.readFallback, apiErrors, clearResult]
   )
 
   const onDrop = useCallback(
@@ -135,8 +145,10 @@ export function SplitPdfWorkspace({
     setPageCount(null)
     setRanges([])
     setFileErrors([])
+    setCancelled(false)
+    clearResult()
     setStatus("idle")
-  }, [])
+  }, [clearResult])
 
   const updateRange = useCallback(
     (id: string, field: "from" | "to", value: string) => {
@@ -219,25 +231,56 @@ export function SplitPdfWorkspace({
 
     setStatus("processing")
     setFileErrors([])
+    setCancelled(false)
+
+    const controller = new AbortController()
+    abortControllerRef.current = controller
 
     try {
-      const blob = await splitPdfRequest(file, ranges)
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement("a")
-      link.href = url
-      link.download = `${baseFileName(file.name)}-split.zip`
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      const blob = await splitPdfRequest(file, ranges, controller.signal)
+      const filename = `${baseFileName(file.name)}-split.zip`
+      const url = setToolResult(blob, filename)
+      triggerDownload(url, filename)
       setStatus("success")
     } catch (error) {
-      setFileErrors([getApiErrorMessage(error, apiErrors, dict.errorFallback)])
-      setStatus("error")
+      if (error instanceof DOMException && error.name === "AbortError") {
+        setCancelled(true)
+        setStatus("ready")
+      } else {
+        setFileErrors([
+          getApiErrorMessage(error, apiErrors, dict.errorFallback),
+        ])
+        setStatus("error")
+      }
+    } finally {
+      abortControllerRef.current = null
     }
-  }, [file, ranges, validationResult, status, dict.errorFallback, apiErrors])
+  }, [
+    file,
+    ranges,
+    validationResult,
+    status,
+    dict.errorFallback,
+    apiErrors,
+    setToolResult,
+  ])
+
+  const handleCancel = useCallback(() => {
+    abortControllerRef.current?.abort()
+  }, [])
+
+  const handleProcessAnother = useCallback(() => {
+    setFile(null)
+    setPageCount(null)
+    setRanges([])
+    setFileErrors([])
+    setCancelled(false)
+    clearResult()
+    setStatus("idle")
+  }, [clearResult])
 
   const statusMessage = useMemo(() => {
+    if (cancelled) return workspaceCommon.result.statusCancelled
     switch (status) {
       case "processing":
         return dict.statusProcessing
@@ -248,7 +291,7 @@ export function SplitPdfWorkspace({
       default:
         return null
     }
-  }, [status, dict])
+  }, [status, dict, cancelled, workspaceCommon])
 
   return (
     <div className="flex flex-col gap-5">
@@ -466,18 +509,34 @@ export function SplitPdfWorkspace({
         ]}
       />
 
+      <AnimatePresence initial={false}>
+        {result && (
+          <ResultPanel
+            copy={workspaceCommon.result}
+            filename={result.filename}
+            formattedSize={formatFileSize(result.size)}
+            onDownload={() => triggerDownload(result.url, result.filename)}
+            onClear={clearResult}
+            onProcessAnother={handleProcessAnother}
+          />
+        )}
+      </AnimatePresence>
+
       <ActionBar status={status} message={statusMessage}>
-        <Button
-          type="button"
-          variant="tool"
-          onClick={handleSplit}
-          disabled={!canSplit}
-        >
-          {status === "processing" && (
-            <Loader2 className="animate-spin" aria-hidden />
-          )}
-          {dict.splitButton}
-        </Button>
+        {status === "processing" ? (
+          <Button type="button" variant="outline" onClick={handleCancel}>
+            {workspaceCommon.result.cancelButton}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="tool"
+            onClick={handleSplit}
+            disabled={!canSplit}
+          >
+            {dict.splitButton}
+          </Button>
+        )}
       </ActionBar>
     </div>
   )

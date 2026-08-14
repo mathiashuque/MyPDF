@@ -79,6 +79,23 @@ export type WorkspaceCommon = {
   removeFile: string
   statusProcessingGeneric: string
   limits: LimitsCopy
+  result: ResultCopy
+}
+
+/**
+ * Copy for the shared `ResultPanel` primitive — retained-result display,
+ * manual re-download, clear, and "process another" actions — plus the
+ * neutral "cancelled" status shown when a user aborts an in-flight
+ * server-backed request. Shared across all four workspaces.
+ */
+export type ResultCopy = {
+  heading: string
+  filenameAndSize: string
+  downloadButton: string
+  clearButton: string
+  processAnotherButton: string
+  cancelButton: string
+  statusCancelled: string
 }
 
 /**

@@ -1,9 +1,9 @@
 "use client"
 
-import { useCallback, useId, useMemo, useState } from "react"
+import { useCallback, useId, useMemo, useRef, useState } from "react"
 import { useDropzone, type FileRejection } from "react-dropzone"
 import { AnimatePresence, motion } from "motion/react"
-import { ArrowDown, ArrowUp, Loader2, X } from "lucide-react"
+import { ArrowDown, ArrowUp, X } from "lucide-react"
 
 import { disclosure } from "@/components/motion/variants"
 import {
@@ -12,9 +12,14 @@ import {
   DropSurface,
   FileCard,
   LimitsNote,
+  ResultPanel,
   SectionLabel,
   type WorkspaceStatus,
 } from "@/components/pdf/workspace-ui"
+import {
+  triggerDownload,
+  useToolResult,
+} from "@/components/pdf/use-tool-result"
 import { Button } from "@/components/ui/button"
 import { getApiErrorMessage } from "@/i18n/api-error-message"
 import { formatMessage } from "@/i18n/format"
@@ -59,7 +64,10 @@ export function MergePdfWorkspace({
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([])
   const [status, setStatus] = useState<WorkspaceStatus>("idle")
   const [errors, setErrors] = useState<string[]>([])
+  const [cancelled, setCancelled] = useState(false)
   const listHeadingId = useId()
+  const abortControllerRef = useRef<AbortController | null>(null)
+  const { result, setToolResult, clearResult } = useToolResult()
 
   const combinedBytes = useMemo(
     () => selectedFiles.reduce((total, entry) => total + entry.file.size, 0),
@@ -144,27 +152,54 @@ export function MergePdfWorkspace({
 
     setStatus("processing")
     setErrors([])
+    setCancelled(false)
+
+    const controller = new AbortController()
+    abortControllerRef.current = controller
 
     try {
       const blob = await mergePdfsRequest(
-        selectedFiles.map((entry) => entry.file)
+        selectedFiles.map((entry) => entry.file),
+        controller.signal
       )
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement("a")
-      link.href = url
-      link.download = "merged.pdf"
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      const filename = "merged.pdf"
+      const url = setToolResult(blob, filename)
+      triggerDownload(url, filename)
       setStatus("success")
     } catch (error) {
-      setErrors([getApiErrorMessage(error, apiErrors, dict.errorFallback)])
-      setStatus("error")
+      if (error instanceof DOMException && error.name === "AbortError") {
+        setCancelled(true)
+        setStatus(selectedFiles.length >= 2 ? "ready" : "idle")
+      } else {
+        setErrors([getApiErrorMessage(error, apiErrors, dict.errorFallback)])
+        setStatus("error")
+      }
+    } finally {
+      abortControllerRef.current = null
     }
-  }, [selectedFiles, status, overCombinedLimit, dict.errorFallback, apiErrors])
+  }, [
+    selectedFiles,
+    status,
+    overCombinedLimit,
+    dict.errorFallback,
+    apiErrors,
+    setToolResult,
+  ])
+
+  const handleCancel = useCallback(() => {
+    abortControllerRef.current?.abort()
+  }, [])
+
+  const handleProcessAnother = useCallback(() => {
+    setSelectedFiles([])
+    setErrors([])
+    setCancelled(false)
+    clearResult()
+    setStatus("idle")
+  }, [clearResult])
 
   const statusMessage = useMemo(() => {
+    if (cancelled) return workspaceCommon.result.statusCancelled
     switch (status) {
       case "processing":
         return dict.statusProcessing
@@ -175,7 +210,7 @@ export function MergePdfWorkspace({
       default:
         return null
     }
-  }, [status, dict])
+  }, [status, dict, cancelled, workspaceCommon])
 
   return (
     <div className="flex flex-col gap-5">
@@ -310,18 +345,34 @@ export function MergePdfWorkspace({
         ]}
       />
 
+      <AnimatePresence initial={false}>
+        {result && (
+          <ResultPanel
+            copy={workspaceCommon.result}
+            filename={result.filename}
+            formattedSize={formatFileSize(result.size)}
+            onDownload={() => triggerDownload(result.url, result.filename)}
+            onClear={clearResult}
+            onProcessAnother={handleProcessAnother}
+          />
+        )}
+      </AnimatePresence>
+
       <ActionBar status={status} message={statusMessage}>
-        <Button
-          type="button"
-          variant="tool"
-          onClick={handleMerge}
-          disabled={!canMerge}
-        >
-          {status === "processing" && (
-            <Loader2 className="animate-spin" aria-hidden />
-          )}
-          {dict.mergeButton}
-        </Button>
+        {status === "processing" ? (
+          <Button type="button" variant="outline" onClick={handleCancel}>
+            {workspaceCommon.result.cancelButton}
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="tool"
+            onClick={handleMerge}
+            disabled={!canMerge}
+          >
+            {dict.mergeButton}
+          </Button>
+        )}
       </ActionBar>
     </div>
   )
