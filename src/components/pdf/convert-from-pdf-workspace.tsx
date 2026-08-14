@@ -5,6 +5,12 @@ import { useDropzone, type FileRejection } from "react-dropzone"
 import { Loader2, UploadCloud, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { formatMessage } from "@/i18n/format"
+import type {
+  ConvertFromFormatCopy,
+  ConvertFromWorkspaceCopy,
+  ValidationDictionary,
+} from "@/i18n/dictionaries/types"
 import { ApiClientError, convertFromPdfRequest } from "@/lib/api/pdf-client"
 import {
   CONVERT_FROM_FORMAT_META,
@@ -25,7 +31,15 @@ function baseFileName(fileName: string): string {
   return lastDot > 0 ? fileName.slice(0, lastDot) : fileName
 }
 
-export function ConvertFromPdfWorkspace() {
+export function ConvertFromPdfWorkspace({
+  dict,
+  formats,
+  validation,
+}: {
+  dict: ConvertFromWorkspaceCopy
+  formats: Record<ConvertFromFormat, ConvertFromFormatCopy>
+  validation: ValidationDictionary
+}) {
   const [file, setFile] = useState<File | null>(null)
   const [format, setFormat] = useState<ConvertFromFormat>("docx")
   const [status, setStatus] = useState<Status>("idle")
@@ -35,7 +49,8 @@ export function ConvertFromPdfWorkspace() {
   const onDrop = useCallback(
     (acceptedFiles: File[], rejections: FileRejection[]) => {
       if (rejections.length > 0) {
-        const reason = rejections[0].errors[0]?.message ?? "File was rejected."
+        const reason =
+          rejections[0].errors[0]?.message ?? validation.dropzoneRejected
         setErrors([`"${rejections[0].file.name}": ${reason}`])
         setStatus("error")
         return
@@ -44,7 +59,7 @@ export function ConvertFromPdfWorkspace() {
       const nextFile = acceptedFiles[0]
       if (!nextFile) return
 
-      const result = validatePdfFile(nextFile)
+      const result = validatePdfFile(nextFile, validation.pdfFile)
       if (!result.valid) {
         setFile(nextFile)
         setErrors([`"${nextFile.name}": ${result.message}`])
@@ -56,7 +71,7 @@ export function ConvertFromPdfWorkspace() {
       setErrors([])
       setStatus("ready")
     },
-    []
+    [validation]
   )
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -94,26 +109,24 @@ export function ConvertFromPdfWorkspace() {
       setStatus("success")
     } catch (error) {
       const message =
-        error instanceof ApiClientError
-          ? error.message
-          : "The PDF could not be converted. Please check the selected file."
+        error instanceof ApiClientError ? error.message : dict.errorFallback
       setErrors([message])
       setStatus("error")
     }
-  }, [file, format, status])
+  }, [file, format, status, dict.errorFallback])
 
   const statusMessage = useMemo(() => {
     switch (status) {
       case "processing":
-        return "Converting your PDF…"
+        return dict.statusProcessing
       case "success":
-        return "Your converted file has been downloaded."
+        return dict.statusSuccess
       case "error":
-        return "Conversion failed. Review the errors below and try again."
+        return dict.statusError
       default:
         return null
     }
-  }, [status])
+  }, [status, dict])
 
   return (
     <div className="flex flex-col gap-6">
@@ -128,17 +141,13 @@ export function ConvertFromPdfWorkspace() {
             ),
           })}
         >
-          <input
-            {...getInputProps()}
-            aria-label="Select a PDF file to convert"
-          />
+          <input {...getInputProps()} aria-label={dict.dropzoneLabel} />
           <UploadCloud className="text-muted-foreground size-8" aria-hidden />
-          <p className="text-sm font-medium">
-            Drag and drop a PDF file here, or click to browse
-          </p>
+          <p className="text-sm font-medium">{dict.dropzonePrompt}</p>
           <p className="text-muted-foreground text-xs">
-            PDF files only, up to{" "}
-            {Math.round(MAX_PDF_FILE_SIZE_BYTES / (1024 * 1024))} MB.
+            {formatMessage(dict.dropzoneHint, {
+              size: Math.round(MAX_PDF_FILE_SIZE_BYTES / (1024 * 1024)),
+            })}
           </p>
         </div>
       ) : (
@@ -154,7 +163,9 @@ export function ConvertFromPdfWorkspace() {
             variant="ghost"
             size="icon-sm"
             onClick={removeFile}
-            aria-label={`Remove ${file.name}`}
+            aria-label={formatMessage(dict.removeFileAria, {
+              name: file.name,
+            })}
           >
             <X />
           </Button>
@@ -163,7 +174,7 @@ export function ConvertFromPdfWorkspace() {
 
       <fieldset className="flex flex-col gap-2">
         <legend id={formatHeadingId} className="text-sm font-medium">
-          Convert to
+          {dict.convertToLegend}
         </legend>
         <div className="flex flex-wrap gap-2">
           {CONVERT_FROM_FORMAT_ORDER.map((id) => (
@@ -175,12 +186,12 @@ export function ConvertFromPdfWorkspace() {
               aria-pressed={format === id}
               onClick={() => setFormat(id)}
             >
-              {CONVERT_FROM_FORMAT_META[id].label}
+              {formats[id].label}
             </Button>
           ))}
         </div>
         <p className="text-muted-foreground text-xs">
-          {CONVERT_FROM_FORMAT_META[format].capability}
+          {formats[format].capability}
         </p>
       </fieldset>
 
@@ -200,7 +211,7 @@ export function ConvertFromPdfWorkspace() {
           {status === "processing" && (
             <Loader2 className="animate-spin" aria-hidden />
           )}
-          Convert PDF
+          {dict.convertButton}
         </Button>
         <p
           role="status"

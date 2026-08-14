@@ -5,6 +5,12 @@ import { useDropzone, type FileRejection } from "react-dropzone"
 import { ArrowDown, ArrowUp, Loader2, UploadCloud, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { formatMessage } from "@/i18n/format"
+import type {
+  ConverterCopy,
+  ConvertToWorkspaceCopy,
+  ValidationDictionary,
+} from "@/i18n/dictionaries/types"
 import type { ConversionResult } from "@/lib/convert/blocks"
 import { toPdfFileName } from "@/lib/convert/filename"
 import { convertJpegsToPdf, type JpegPageSize } from "@/lib/convert/jpeg-to-pdf"
@@ -86,7 +92,15 @@ async function runConversion(
   }
 }
 
-export function ConvertToPdfWorkspace() {
+export function ConvertToPdfWorkspace({
+  dict,
+  converters,
+  validation,
+}: {
+  dict: ConvertToWorkspaceCopy
+  converters: Record<ConverterId, ConverterCopy>
+  validation: ValidationDictionary
+}) {
   const [format, setFormat] = useState<ConverterId>("jpeg")
   const [file, setFile] = useState<File | null>(null)
   const [jpegFiles, setJpegFiles] = useState<SelectedImage[]>([])
@@ -103,6 +117,7 @@ export function ConvertToPdfWorkspace() {
   const pageSizeId = useId()
 
   const meta = CONVERTERS[format]
+  const metaCopy = converters[format]
 
   const resetSelection = useCallback(() => {
     setFile(null)
@@ -123,38 +138,48 @@ export function ConvertToPdfWorkspace() {
     [resetSelection]
   )
 
-  const handleXlsxFile = useCallback(async (nextFile: File) => {
-    setFile(nextFile)
-    setErrors([])
-    setWarnings([])
-    setStatus("idle")
-    try {
-      const { loadXlsxWorkbook } = await import("@/lib/convert/xlsx-pdf")
-      const loaded = await loadXlsxWorkbook(nextFile)
-      setXlsxWorkbook(loaded)
-      setXlsxSheetNames(loaded.sheetNames)
-      setXlsxSheetName(loaded.sheetNames[0])
-      setStatus("ready")
-    } catch (error) {
-      setErrors([errorMessage(error, "The workbook could not be read.")])
-      setStatus("error")
-    }
-  }, [])
+  const handleXlsxFile = useCallback(
+    async (nextFile: File) => {
+      setFile(nextFile)
+      setErrors([])
+      setWarnings([])
+      setStatus("idle")
+      try {
+        const { loadXlsxWorkbook } = await import("@/lib/convert/xlsx-pdf")
+        const loaded = await loadXlsxWorkbook(nextFile)
+        setXlsxWorkbook(loaded)
+        setXlsxSheetNames(loaded.sheetNames)
+        setXlsxSheetName(loaded.sheetNames[0])
+        setStatus("ready")
+      } catch (error) {
+        setErrors([errorMessage(error, dict.workbookFallback)])
+        setStatus("error")
+      }
+    },
+    [dict.workbookFallback]
+  )
 
   const onDrop = useCallback(
     (acceptedFiles: File[], rejections: FileRejection[]) => {
       if (rejections.length > 0) {
-        const reason = rejections[0].errors[0]?.message ?? "File was rejected."
+        const reason =
+          rejections[0].errors[0]?.message ?? validation.dropzoneRejected
         setErrors([`"${rejections[0].file.name}": ${reason}`])
         setStatus("error")
         return
       }
 
+      const localizedMeta = { ...meta, label: metaCopy.label }
+
       if (format === "jpeg") {
         const validationErrors: string[] = []
         const validFiles: SelectedImage[] = []
         for (const candidate of acceptedFiles) {
-          const result = validateConvertFile(candidate, meta)
+          const result = validateConvertFile(
+            candidate,
+            localizedMeta,
+            validation.convertFile
+          )
           if (result.valid) {
             validFiles.push({ id: createId(), file: candidate })
           } else {
@@ -175,7 +200,11 @@ export function ConvertToPdfWorkspace() {
       const nextFile = acceptedFiles[0]
       if (!nextFile) return
 
-      const result = validateConvertFile(nextFile, meta)
+      const result = validateConvertFile(
+        nextFile,
+        localizedMeta,
+        validation.convertFile
+      )
       if (!result.valid) {
         setFile(nextFile)
         setErrors([`"${nextFile.name}": ${result.message}`])
@@ -192,7 +221,7 @@ export function ConvertToPdfWorkspace() {
       setErrors([])
       setStatus("ready")
     },
-    [format, meta, handleXlsxFile]
+    [format, meta, metaCopy, handleXlsxFile, validation]
   )
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -263,7 +292,7 @@ export function ConvertToPdfWorkspace() {
       setWarnings(result.warnings)
       setStatus("success")
     } catch (error) {
-      setErrors([errorMessage(error, "The file could not be converted.")])
+      setErrors([errorMessage(error, dict.errorFallback)])
       setStatus("error")
     }
   }, [
@@ -274,25 +303,28 @@ export function ConvertToPdfWorkspace() {
     jpegPageSize,
     xlsxWorkbook,
     xlsxSheetName,
+    dict.errorFallback,
   ])
 
   const statusMessage = useMemo(() => {
     switch (status) {
       case "processing":
-        return "Converting your file…"
+        return dict.statusProcessing
       case "success":
-        return "Your PDF has been downloaded."
+        return dict.statusSuccess
       case "error":
-        return "Conversion failed. Review the errors below and try again."
+        return dict.statusError
       default:
         return null
     }
-  }, [status])
+  }, [status, dict])
 
   return (
     <div className="flex flex-col gap-6">
       <fieldset className="flex flex-col gap-2">
-        <legend className="text-sm font-medium">Convert from</legend>
+        <legend className="text-sm font-medium">
+          {dict.convertFromLegend}
+        </legend>
         <div className="flex flex-wrap gap-2">
           {CONVERTER_ORDER.map((id) => (
             <Button
@@ -303,11 +335,11 @@ export function ConvertToPdfWorkspace() {
               aria-pressed={format === id}
               onClick={() => selectFormat(id)}
             >
-              {CONVERTERS[id].label}
+              {converters[id].label}
             </Button>
           ))}
         </div>
-        <p className="text-muted-foreground text-xs">{meta.description}</p>
+        <p className="text-muted-foreground text-xs">{metaCopy.description}</p>
       </fieldset>
 
       {format !== "jpeg" && file ? (
@@ -323,7 +355,9 @@ export function ConvertToPdfWorkspace() {
             variant="ghost"
             size="icon-sm"
             onClick={resetSelection}
-            aria-label={`Remove ${file.name}`}
+            aria-label={formatMessage(dict.removeFileAria, {
+              name: file.name,
+            })}
           >
             <X />
           </Button>
@@ -341,14 +375,16 @@ export function ConvertToPdfWorkspace() {
         >
           <input
             {...getInputProps()}
-            aria-label={`Select a ${meta.label} file to convert`}
+            aria-label={formatMessage(dict.dropzoneFileLabel, {
+              label: metaCopy.label,
+            })}
           />
           <UploadCloud className="text-muted-foreground size-8" aria-hidden />
-          <p className="text-sm font-medium">
-            Drag and drop a file here, or click to browse
-          </p>
+          <p className="text-sm font-medium">{dict.dropzoneFilePrompt}</p>
           <p className="text-muted-foreground text-xs">
-            Up to {Math.round(meta.maxSizeBytes / (1024 * 1024))} MB.
+            {formatMessage(dict.dropzoneFileHint, {
+              size: Math.round(meta.maxSizeBytes / (1024 * 1024)),
+            })}
           </p>
         </div>
       ) : null}
@@ -365,22 +401,19 @@ export function ConvertToPdfWorkspace() {
               ),
             })}
           >
-            <input
-              {...getInputProps()}
-              aria-label="Select JPEG images to convert"
-            />
+            <input {...getInputProps()} aria-label={dict.dropzoneJpegLabel} />
             <UploadCloud className="text-muted-foreground size-8" aria-hidden />
-            <p className="text-sm font-medium">
-              Drag and drop JPEG images here, or click to browse
-            </p>
+            <p className="text-sm font-medium">{dict.dropzoneJpegPrompt}</p>
             <p className="text-muted-foreground text-xs">
-              Up to {Math.round(meta.maxSizeBytes / (1024 * 1024))} MB each.
+              {formatMessage(dict.dropzoneJpegHint, {
+                size: Math.round(meta.maxSizeBytes / (1024 * 1024)),
+              })}
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <label htmlFor={pageSizeId} className="text-sm font-medium">
-              Page size
+              {dict.pageSizeLabel}
             </label>
             <select
               id={pageSizeId}
@@ -390,17 +423,19 @@ export function ConvertToPdfWorkspace() {
               }
               className="border-border focus-visible:border-ring focus-visible:ring-ring/50 rounded-md border bg-transparent px-2 py-1 text-sm outline-none focus-visible:ring-3"
             >
-              <option value="fit">Fit to image</option>
-              <option value="letter">US Letter</option>
-              <option value="a4">A4</option>
+              <option value="fit">{dict.pageSizeFit}</option>
+              <option value="letter">{dict.pageSizeLetter}</option>
+              <option value="a4">{dict.pageSizeA4}</option>
             </select>
           </div>
 
           {jpegFiles.length > 0 && (
             <div className="flex flex-col gap-2">
               <h2 id={listHeadingId} className="text-sm font-medium">
-                Page order ({jpegFiles.length} image
-                {jpegFiles.length === 1 ? "" : "s"})
+                {formatMessage(dict.pageOrderHeading, {
+                  count: jpegFiles.length,
+                  plural: jpegFiles.length === 1 ? "" : "s",
+                })}
               </h2>
               <ul
                 aria-labelledby={listHeadingId}
@@ -432,7 +467,9 @@ export function ConvertToPdfWorkspace() {
                         size="icon-sm"
                         disabled={index === 0}
                         onClick={() => moveJpeg(entry.id, -1)}
-                        aria-label={`Move ${entry.file.name} up`}
+                        aria-label={formatMessage(dict.moveUp, {
+                          name: entry.file.name,
+                        })}
                       >
                         <ArrowUp />
                       </Button>
@@ -442,7 +479,9 @@ export function ConvertToPdfWorkspace() {
                         size="icon-sm"
                         disabled={index === jpegFiles.length - 1}
                         onClick={() => moveJpeg(entry.id, 1)}
-                        aria-label={`Move ${entry.file.name} down`}
+                        aria-label={formatMessage(dict.moveDown, {
+                          name: entry.file.name,
+                        })}
                       >
                         <ArrowDown />
                       </Button>
@@ -451,7 +490,9 @@ export function ConvertToPdfWorkspace() {
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => removeJpeg(entry.id)}
-                        aria-label={`Remove ${entry.file.name}`}
+                        aria-label={formatMessage(dict.removeImageAria, {
+                          name: entry.file.name,
+                        })}
                       >
                         <X />
                       </Button>
@@ -467,7 +508,7 @@ export function ConvertToPdfWorkspace() {
       {format === "xlsx" && xlsxSheetNames.length > 0 && (
         <div className="flex items-center gap-2">
           <label htmlFor={sheetSelectId} className="text-sm font-medium">
-            Worksheet
+            {dict.worksheetLabel}
           </label>
           <select
             id={sheetSelectId}
@@ -508,7 +549,7 @@ export function ConvertToPdfWorkspace() {
           {status === "processing" && (
             <Loader2 className="animate-spin" aria-hidden />
           )}
-          Convert to PDF
+          {dict.convertButton}
         </Button>
         <p
           role="status"

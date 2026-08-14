@@ -1,7 +1,14 @@
+import { formatMessage } from "@/i18n/format"
 import type { ConverterMeta } from "@/lib/convert/registry"
 
 export type FileValidationResult =
   { valid: true } | { valid: false; message: string }
+
+export type ConvertFileValidationMessages = {
+  empty: string
+  tooLarge: string
+  wrongFormat: string
+}
 
 function matchesAccept(file: File, accept: Record<string, string[]>): boolean {
   const name = file.name.toLowerCase()
@@ -23,21 +30,24 @@ function matchesAccept(file: File, accept: Record<string, string[]>): boolean {
  */
 export function validateConvertFile(
   file: File,
-  meta: ConverterMeta
+  meta: ConverterMeta,
+  messages: ConvertFileValidationMessages
 ): FileValidationResult {
   if (file.size === 0) {
-    return { valid: false, message: "File is empty." }
+    return { valid: false, message: messages.empty }
   }
   if (file.size > meta.maxSizeBytes) {
     return {
       valid: false,
-      message: `File exceeds the ${Math.round(meta.maxSizeBytes / (1024 * 1024))} MB size limit.`,
+      message: formatMessage(messages.tooLarge, {
+        size: Math.round(meta.maxSizeBytes / (1024 * 1024)),
+      }),
     }
   }
   if (!matchesAccept(file, meta.accept)) {
     return {
       valid: false,
-      message: `File does not match the expected format for ${meta.label}.`,
+      message: formatMessage(messages.wrongFormat, { label: meta.label }),
     }
   }
   return { valid: true }

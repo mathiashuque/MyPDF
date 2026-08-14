@@ -5,6 +5,11 @@ import { useDropzone, type FileRejection } from "react-dropzone"
 import { ArrowDown, ArrowUp, Loader2, UploadCloud, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { formatMessage } from "@/i18n/format"
+import type {
+  MergeWorkspaceCopy,
+  ValidationDictionary,
+} from "@/i18n/dictionaries/types"
 import { ApiClientError, mergePdfsRequest } from "@/lib/api/pdf-client"
 import { cn, formatFileSize } from "@/lib/utils"
 import {
@@ -27,7 +32,13 @@ function createFileId(file: File): string {
   return `${file.name}-${file.size}-${file.lastModified}-${Math.random()}`
 }
 
-export function MergePdfWorkspace() {
+export function MergePdfWorkspace({
+  dict,
+  validation,
+}: {
+  dict: MergeWorkspaceCopy
+  validation: ValidationDictionary
+}) {
   const [selectedFiles, setSelectedFiles] = useState<SelectedFile[]>([])
   const [status, setStatus] = useState<MergeStatus>("idle")
   const [errors, setErrors] = useState<string[]>([])
@@ -41,7 +52,7 @@ export function MergePdfWorkspace() {
       const validFiles: SelectedFile[] = []
 
       for (const file of incomingFiles) {
-        const result = validatePdfFile(file)
+        const result = validatePdfFile(file, validation.pdfFile)
         if (result.valid) {
           validFiles.push({ id: createFileId(file), file })
         } else {
@@ -50,7 +61,8 @@ export function MergePdfWorkspace() {
       }
 
       for (const rejection of rejections) {
-        const reason = rejection.errors[0]?.message ?? "File was rejected."
+        const reason =
+          rejection.errors[0]?.message ?? validation.dropzoneRejected
         validationErrors.push(`"${rejection.file.name}": ${reason}`)
       }
 
@@ -63,7 +75,7 @@ export function MergePdfWorkspace() {
         current === "idle" || current === "success" ? "ready" : current
       )
     },
-    []
+    [validation]
   )
 
   const onDrop = useCallback(
@@ -119,26 +131,24 @@ export function MergePdfWorkspace() {
       setStatus("success")
     } catch (error) {
       const message =
-        error instanceof ApiClientError
-          ? error.message
-          : "The PDFs could not be merged. Please check the selected files."
+        error instanceof ApiClientError ? error.message : dict.errorFallback
       setErrors([message])
       setStatus("error")
     }
-  }, [selectedFiles, status])
+  }, [selectedFiles, status, dict.errorFallback])
 
   const statusMessage = useMemo(() => {
     switch (status) {
       case "processing":
-        return "Merging your PDFs…"
+        return dict.statusProcessing
       case "success":
-        return "Your merged PDF has been downloaded."
+        return dict.statusSuccess
       case "error":
-        return "Merging failed. Review the errors below and try again."
+        return dict.statusError
       default:
         return null
     }
-  }, [status])
+  }, [status, dict])
 
   return (
     <div className="flex flex-col gap-6">
@@ -152,22 +162,23 @@ export function MergePdfWorkspace() {
           ),
         })}
       >
-        <input {...getInputProps()} aria-label="Select PDF files to merge" />
+        <input {...getInputProps()} aria-label={dict.dropzoneLabel} />
         <UploadCloud className="text-muted-foreground size-8" aria-hidden />
-        <p className="text-sm font-medium">
-          Drag and drop PDF files here, or click to browse
-        </p>
+        <p className="text-sm font-medium">{dict.dropzonePrompt}</p>
         <p className="text-muted-foreground text-xs">
-          PDF files only, up to{" "}
-          {Math.round(MAX_PDF_FILE_SIZE_BYTES / (1024 * 1024))} MB each.
+          {formatMessage(dict.dropzoneHint, {
+            size: Math.round(MAX_PDF_FILE_SIZE_BYTES / (1024 * 1024)),
+          })}
         </p>
       </div>
 
       {selectedFiles.length > 0 && (
         <div className="flex flex-col gap-2">
           <h2 id={listHeadingId} className="text-sm font-medium">
-            Merge order ({selectedFiles.length} file
-            {selectedFiles.length === 1 ? "" : "s"})
+            {formatMessage(dict.mergeOrderHeading, {
+              count: selectedFiles.length,
+              plural: selectedFiles.length === 1 ? "" : "s",
+            })}
           </h2>
           <ul aria-labelledby={listHeadingId} className="flex flex-col gap-2">
             {selectedFiles.map((entry, index) => (
@@ -196,7 +207,9 @@ export function MergePdfWorkspace() {
                     size="icon-sm"
                     disabled={index === 0}
                     onClick={() => moveFile(entry.id, -1)}
-                    aria-label={`Move ${entry.file.name} up`}
+                    aria-label={formatMessage(dict.moveUp, {
+                      name: entry.file.name,
+                    })}
                   >
                     <ArrowUp />
                   </Button>
@@ -206,7 +219,9 @@ export function MergePdfWorkspace() {
                     size="icon-sm"
                     disabled={index === selectedFiles.length - 1}
                     onClick={() => moveFile(entry.id, 1)}
-                    aria-label={`Move ${entry.file.name} down`}
+                    aria-label={formatMessage(dict.moveDown, {
+                      name: entry.file.name,
+                    })}
                   >
                     <ArrowDown />
                   </Button>
@@ -215,7 +230,9 @@ export function MergePdfWorkspace() {
                     variant="ghost"
                     size="icon-sm"
                     onClick={() => removeFile(entry.id)}
-                    aria-label={`Remove ${entry.file.name}`}
+                    aria-label={formatMessage(dict.removeFileAria, {
+                      name: entry.file.name,
+                    })}
                   >
                     <X />
                   </Button>
@@ -242,7 +259,7 @@ export function MergePdfWorkspace() {
           {status === "processing" && (
             <Loader2 className="animate-spin" aria-hidden />
           )}
-          Merge PDFs
+          {dict.mergeButton}
         </Button>
         <p
           role="status"

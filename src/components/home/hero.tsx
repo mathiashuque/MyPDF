@@ -5,6 +5,8 @@ import { motion } from "motion/react"
 import { ShieldCheck } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { localizePath, type Locale } from "@/i18n/config"
+import type { Dictionary } from "@/i18n/dictionaries"
 
 import { HeroVisual } from "./hero-visual"
 import {
@@ -14,7 +16,7 @@ import {
   staggerContainer,
 } from "./variants"
 
-export function Hero() {
+export function Hero({ dict, lang }: { dict: Dictionary; lang: Locale }) {
   return (
     <motion.div
       className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16"
@@ -29,7 +31,7 @@ export function Hero() {
           className={`${JS_REVEAL_CLASS} border-border bg-muted/60 text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium`}
         >
           <ShieldCheck aria-hidden className="size-3.5" />
-          No account required
+          {dict.home.hero.badge}
         </motion.span>
 
         <motion.h1
@@ -37,7 +39,7 @@ export function Hero() {
           transition={revealTransition}
           className={`${JS_REVEAL_CLASS} text-4xl font-semibold tracking-tight text-balance sm:text-5xl`}
         >
-          Merge, split, and convert PDFs in seconds
+          {dict.home.hero.heading}
         </motion.h1>
 
         <motion.p
@@ -45,9 +47,7 @@ export function Hero() {
           transition={revealTransition}
           className={`${JS_REVEAL_CLASS} text-muted-foreground max-w-prose text-lg text-pretty`}
         >
-          PDF Tools is a focused set of document utilities: combine files, split
-          pages apart, and convert to and from PDF. Upload, process, and
-          download — no sign-up, no clutter.
+          {dict.home.hero.description}
         </motion.p>
 
         <motion.div
@@ -56,10 +56,14 @@ export function Hero() {
           className={`${JS_REVEAL_CLASS} flex flex-col gap-3 sm:flex-row`}
         >
           <Button asChild size="lg">
-            <Link href="/merge-pdf">Merge PDFs</Link>
+            <Link href={localizePath(lang, "/merge-pdf")}>
+              {dict.home.hero.mergeButton}
+            </Link>
           </Button>
           <Button asChild size="lg" variant="outline">
-            <Link href="/convert-to-pdf">Explore conversions</Link>
+            <Link href={localizePath(lang, "/convert-to-pdf")}>
+              {dict.home.hero.exploreButton}
+            </Link>
           </Button>
         </motion.div>
       </div>

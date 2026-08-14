@@ -5,6 +5,11 @@ import { useDropzone, type FileRejection } from "react-dropzone"
 import { Loader2, Plus, UploadCloud, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { formatMessage } from "@/i18n/format"
+import type {
+  SplitWorkspaceCopy,
+  ValidationDictionary,
+} from "@/i18n/dictionaries/types"
 import {
   ApiClientError,
   inspectSplitPdfRequest,
@@ -32,7 +37,13 @@ function baseFileName(fileName: string): string {
   return lastDot > 0 ? fileName.slice(0, lastDot) : fileName
 }
 
-export function SplitPdfWorkspace() {
+export function SplitPdfWorkspace({
+  dict,
+  validation,
+}: {
+  dict: SplitWorkspaceCopy
+  validation: ValidationDictionary
+}) {
   const [file, setFile] = useState<File | null>(null)
   const [pageCount, setPageCount] = useState<number | null>(null)
   const [ranges, setRanges] = useState<PageRange[]>([])
@@ -40,32 +51,34 @@ export function SplitPdfWorkspace() {
   const [fileErrors, setFileErrors] = useState<string[]>([])
   const rangesHeadingId = useId()
 
-  const resetForNewFile = useCallback(async (nextFile: File) => {
-    setFile(nextFile)
-    setPageCount(null)
-    setRanges([])
-    setFileErrors([])
-    setStatus("idle")
+  const resetForNewFile = useCallback(
+    async (nextFile: File) => {
+      setFile(nextFile)
+      setPageCount(null)
+      setRanges([])
+      setFileErrors([])
+      setStatus("idle")
 
-    try {
-      const { pageCount: count } = await inspectSplitPdfRequest(nextFile)
-      setPageCount(count)
-      setRanges([{ id: createRangeId(), from: "1", to: String(count) }])
-      setStatus("ready")
-    } catch (error) {
-      const message =
-        error instanceof ApiClientError
-          ? error.message
-          : "The PDF could not be read."
-      setFileErrors([message])
-      setStatus("error")
-    }
-  }, [])
+      try {
+        const { pageCount: count } = await inspectSplitPdfRequest(nextFile)
+        setPageCount(count)
+        setRanges([{ id: createRangeId(), from: "1", to: String(count) }])
+        setStatus("ready")
+      } catch (error) {
+        const message =
+          error instanceof ApiClientError ? error.message : dict.readFallback
+        setFileErrors([message])
+        setStatus("error")
+      }
+    },
+    [dict.readFallback]
+  )
 
   const onDrop = useCallback(
     (acceptedFiles: File[], rejections: FileRejection[]) => {
       if (rejections.length > 0) {
-        const reason = rejections[0].errors[0]?.message ?? "File was rejected."
+        const reason =
+          rejections[0].errors[0]?.message ?? validation.dropzoneRejected
         setFileErrors([`"${rejections[0].file.name}": ${reason}`])
         setStatus("error")
         return
@@ -74,7 +87,7 @@ export function SplitPdfWorkspace() {
       const nextFile = acceptedFiles[0]
       if (!nextFile) return
 
-      const result = validatePdfFile(nextFile)
+      const result = validatePdfFile(nextFile, validation.pdfFile)
       if (!result.valid) {
         setFile(nextFile)
         setPageCount(null)
@@ -86,7 +99,7 @@ export function SplitPdfWorkspace() {
 
       void resetForNewFile(nextFile)
     },
-    [resetForNewFile]
+    [resetForNewFile, validation]
   )
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
@@ -161,20 +174,25 @@ export function SplitPdfWorkspace() {
     setStatus((current) => (current === "error" ? "ready" : current))
   }, [splittableRangeId])
 
-  const validation = useMemo(() => {
+  const validationResult = useMemo(() => {
     if (pageCount === null) return null
-    return validatePageRanges(ranges, pageCount)
-  }, [ranges, pageCount])
+    return validatePageRanges(ranges, pageCount, validation.pageRange)
+  }, [ranges, pageCount, validation.pageRange])
 
   const canSplit =
     file !== null &&
     pageCount !== null &&
-    validation !== null &&
-    validation.valid &&
+    validationResult !== null &&
+    validationResult.valid &&
     status !== "processing"
 
   const handleSplit = useCallback(async () => {
-    if (!file || !validation || !validation.valid || status === "processing")
+    if (
+      !file ||
+      !validationResult ||
+      !validationResult.valid ||
+      status === "processing"
+    )
       return
 
     setStatus("processing")
@@ -193,26 +211,24 @@ export function SplitPdfWorkspace() {
       setStatus("success")
     } catch (error) {
       const message =
-        error instanceof ApiClientError
-          ? error.message
-          : "The PDF could not be split. Please check the selected file."
+        error instanceof ApiClientError ? error.message : dict.errorFallback
       setFileErrors([message])
       setStatus("error")
     }
-  }, [file, ranges, validation, status])
+  }, [file, ranges, validationResult, status, dict.errorFallback])
 
   const statusMessage = useMemo(() => {
     switch (status) {
       case "processing":
-        return "Splitting your PDF…"
+        return dict.statusProcessing
       case "success":
-        return "Your split PDFs have been downloaded as a ZIP archive."
+        return dict.statusSuccess
       case "error":
-        return "Fix the errors below and try again."
+        return dict.statusError
       default:
         return null
     }
-  }, [status])
+  }, [status, dict])
 
   return (
     <div className="flex flex-col gap-6">
@@ -227,14 +243,13 @@ export function SplitPdfWorkspace() {
             ),
           })}
         >
-          <input {...getInputProps()} aria-label="Select a PDF file to split" />
+          <input {...getInputProps()} aria-label={dict.dropzoneLabel} />
           <UploadCloud className="text-muted-foreground size-8" aria-hidden />
-          <p className="text-sm font-medium">
-            Drag and drop a PDF file here, or click to browse
-          </p>
+          <p className="text-sm font-medium">{dict.dropzonePrompt}</p>
           <p className="text-muted-foreground text-xs">
-            PDF files only, up to{" "}
-            {Math.round(MAX_PDF_FILE_SIZE_BYTES / (1024 * 1024))} MB.
+            {formatMessage(dict.dropzoneHint, {
+              size: Math.round(MAX_PDF_FILE_SIZE_BYTES / (1024 * 1024)),
+            })}
           </p>
         </div>
       ) : (
@@ -244,7 +259,10 @@ export function SplitPdfWorkspace() {
             <p className="text-muted-foreground text-xs">
               {formatFileSize(file.size)}
               {pageCount !== null &&
-                ` · ${pageCount} page${pageCount === 1 ? "" : "s"}`}
+                formatMessage(dict.pageCountSuffix, {
+                  count: pageCount,
+                  plural: pageCount === 1 ? "" : "s",
+                })}
             </p>
           </div>
           <Button
@@ -252,7 +270,9 @@ export function SplitPdfWorkspace() {
             variant="ghost"
             size="icon-sm"
             onClick={removeFile}
-            aria-label={`Remove ${file.name}`}
+            aria-label={formatMessage(dict.removeFileAria, {
+              name: file.name,
+            })}
           >
             <X />
           </Button>
@@ -263,7 +283,7 @@ export function SplitPdfWorkspace() {
         <div className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">
             <h2 id={rangesHeadingId} className="text-sm font-medium">
-              Page ranges
+              {dict.pageRangesHeading}
             </h2>
             <Button
               type="button"
@@ -271,21 +291,17 @@ export function SplitPdfWorkspace() {
               size="sm"
               onClick={addRange}
               disabled={!splittableRangeId}
-              title={
-                splittableRangeId
-                  ? undefined
-                  : "Every range is a single page — no range can be split further."
-              }
+              title={splittableRangeId ? undefined : dict.addRangeDisabledHint}
             >
-              <Plus /> Add range
+              <Plus /> {dict.addRangeButton}
             </Button>
           </div>
 
           <ul aria-labelledby={rangesHeadingId} className="flex flex-col gap-2">
             {ranges.map((range, index) => {
-              const rangeError = validation?.valid
+              const rangeError = validationResult?.valid
                 ? undefined
-                : validation?.errors.get(range.id)
+                : validationResult?.errors.get(range.id)
               const fromId = `range-${range.id}-from`
               const toId = `range-${range.id}-to`
               const errorId = `range-${range.id}-error`
@@ -297,11 +313,11 @@ export function SplitPdfWorkspace() {
                 >
                   <div className="flex items-center gap-3">
                     <span className="text-muted-foreground w-16 shrink-0 text-xs font-medium">
-                      Range {index + 1}
+                      {formatMessage(dict.rangeLabel, { index: index + 1 })}
                     </span>
                     <div className="flex items-center gap-2">
                       <label htmlFor={fromId} className="text-xs font-medium">
-                        From page
+                        {dict.fromPageLabel}
                       </label>
                       <input
                         id={fromId}
@@ -317,7 +333,7 @@ export function SplitPdfWorkspace() {
                         className="border-border focus-visible:border-ring focus-visible:ring-ring/50 w-20 rounded-md border bg-transparent px-2 py-1 text-sm outline-none focus-visible:ring-3"
                       />
                       <label htmlFor={toId} className="text-xs font-medium">
-                        To page
+                        {dict.toPageLabel}
                       </label>
                       <input
                         id={toId}
@@ -339,7 +355,9 @@ export function SplitPdfWorkspace() {
                       size="icon-sm"
                       className="ml-auto"
                       onClick={() => removeRange(range.id)}
-                      aria-label={`Remove range ${index + 1}`}
+                      aria-label={formatMessage(dict.removeRangeAria, {
+                        index: index + 1,
+                      })}
                     >
                       <X />
                     </Button>
@@ -376,7 +394,7 @@ export function SplitPdfWorkspace() {
           {status === "processing" && (
             <Loader2 className="animate-spin" aria-hidden />
           )}
-          Split PDF
+          {dict.splitButton}
         </Button>
         <p
           role="status"

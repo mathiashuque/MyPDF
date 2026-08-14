@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { notFound } from "next/navigation"
 import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
@@ -8,15 +9,35 @@ import { MotionProvider } from "@/components/home/motion-provider"
 import { Reveal } from "@/components/home/reveal"
 import { ToolShowcase } from "@/components/home/tool-showcase"
 import { ValueStrip } from "@/components/home/value-strip"
-import { siteConfig } from "@/config/site"
+import { getDictionary } from "@/i18n/dictionaries"
+import { isLocale, localizePath, type Locale } from "@/i18n/config"
+import { localeAlternates } from "@/i18n/metadata"
 
-export const metadata: Metadata = {
-  title: `${siteConfig.name} — Merge, split, and convert PDFs online`,
-  description:
-    "Merge, split, and convert PDFs in seconds. No account required — upload, process, and download.",
+type PageProps = { params: Promise<{ lang: string }> }
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { lang } = await params
+  if (!isLocale(lang)) notFound()
+  const dict = await getDictionary(lang)
+
+  return {
+    title: { absolute: dict.meta.homeTitle },
+    description: dict.meta.description,
+    alternates: {
+      canonical: localizePath(lang, "/"),
+      languages: localeAlternates("/"),
+    },
+  }
 }
 
-export default function Home() {
+export default async function Home({ params }: PageProps) {
+  const { lang } = await params
+  if (!isLocale(lang)) notFound()
+  const dict = await getDictionary(lang)
+  const l = lang as Locale
+
   return (
     <MotionProvider>
       {/* Reveal animations rely on JavaScript; without it this forces the
@@ -27,7 +48,7 @@ export default function Home() {
 
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-20 px-4 py-16 sm:py-24">
         <section aria-label="Introduction">
-          <Hero />
+          <Hero dict={dict} lang={l} />
         </section>
 
         <section
@@ -38,9 +59,9 @@ export default function Home() {
             id="tools-heading"
             className="text-2xl font-semibold tracking-tight"
           >
-            Every tool, one place
+            {dict.home.toolsHeading}
           </h2>
-          <ToolShowcase />
+          <ToolShowcase dict={dict} lang={l} />
         </section>
 
         <section
@@ -51,9 +72,9 @@ export default function Home() {
             id="value-heading"
             className="text-2xl font-semibold tracking-tight"
           >
-            Why PDF Tools
+            {dict.home.whyHeading}
           </h2>
-          <ValueStrip />
+          <ValueStrip dict={dict} />
         </section>
 
         <section
@@ -64,31 +85,27 @@ export default function Home() {
             id="how-it-works-heading"
             className="text-2xl font-semibold tracking-tight"
           >
-            How it works
+            {dict.home.howHeading}
           </h2>
-          <HowItWorks />
+          <HowItWorks dict={dict} />
         </section>
 
         <Reveal className="border-border bg-card flex flex-col items-start gap-4 rounded-2xl border p-8 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-1">
             <p className="text-foreground text-xl font-semibold">
-              Ready to combine your PDFs?
+              {dict.home.cta.title}
             </p>
             <p className="text-muted-foreground text-sm">
-              Merge PDFs in seconds — no account needed.
+              {dict.home.cta.description}
             </p>
           </div>
           <Button asChild size="lg">
-            <Link href="/merge-pdf">Merge PDFs</Link>
+            <Link href={localizePath(l, "/merge-pdf")}>
+              {dict.home.cta.button}
+            </Link>
           </Button>
         </Reveal>
       </main>
-
-      <footer className="border-border border-t">
-        <div className="text-muted-foreground mx-auto w-full max-w-5xl px-4 py-6 text-sm">
-          {siteConfig.name} — a portfolio project.
-        </div>
-      </footer>
     </MotionProvider>
   )
 }

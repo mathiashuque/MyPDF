@@ -1,6 +1,6 @@
-# PDF Tools
+# MyPDF
 
-A Next.js foundation for a future PDF tools web application.
+A Next.js foundation for the MyPDF document tools web application.
 
 ## Tech stack
 
