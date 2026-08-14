@@ -33,7 +33,7 @@ import type {
 } from "@/i18n/dictionaries/types"
 import type { ConversionResult } from "@/lib/convert/blocks"
 import { toPdfFileName } from "@/lib/convert/filename"
-import { convertJpegsToPdf, type JpegPageSize } from "@/lib/convert/jpeg-to-pdf"
+import type { JpegPageSize } from "@/lib/convert/jpeg-to-pdf"
 import {
   CONVERTER_ORDER,
   CONVERTERS,
@@ -74,11 +74,13 @@ async function runConversion(
   xlsxState: { loaded: LoadedWorkbook | null; sheetName: string | null }
 ): Promise<ConversionResult> {
   switch (format) {
-    case "jpeg":
+    case "jpeg": {
+      const { convertJpegsToPdf } = await import("@/lib/convert/jpeg-to-pdf")
       return convertJpegsToPdf(
         jpegFiles.map((entry) => entry.file),
         jpegPageSize
       )
+    }
     case "html": {
       const { convertHtmlToPdf } = await import("@/lib/convert/html-pdf")
       return convertHtmlToPdf(file)
