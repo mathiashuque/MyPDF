@@ -41,6 +41,20 @@ export type PageCopy = {
   intro: string[]
 }
 
+/** One heading + body-paragraphs block on the privacy/terms pages. */
+export type LegalSection = {
+  heading: string
+  paragraphs: string[]
+}
+
+export type LegalPageCopy = {
+  title: string
+  description: string
+  h1: string
+  intro: string
+  sections: LegalSection[]
+}
+
 export type ConverterCopy = {
   label: string
   description: string
@@ -80,6 +94,8 @@ export type WorkspaceCommon = {
   statusProcessingGeneric: string
   limits: LimitsCopy
   result: ResultCopy
+  /** Link near the limits note on server-backed workspaces, pointing to /privacy. */
+  filesHandlingLink: string
 }
 
 /**
@@ -212,6 +228,8 @@ export type Dictionary = {
   }
   footer: {
     attribution: string
+    privacyLink: string
+    termsLink: string
   }
   home: {
     hero: {
@@ -243,6 +261,8 @@ export type Dictionary = {
     split: PageCopy & { workspace: SplitWorkspaceCopy }
     convertTo: PageCopy & { workspace: ConvertToWorkspaceCopy }
     convertFrom: PageCopy & { workspace: ConvertFromWorkspaceCopy }
+    privacy: LegalPageCopy
+    terms: LegalPageCopy
   }
   converters: Record<
     "jpeg" | "html" | "markdown" | "docx" | "xlsx" | "pptx",

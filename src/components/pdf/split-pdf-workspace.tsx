@@ -16,6 +16,7 @@ import {
   controlClassName,
   DropSurface,
   FileCard,
+  FilesHandlingLink,
   LimitsNote,
   ResultPanel,
   SectionLabel,
@@ -27,6 +28,7 @@ import {
 } from "@/components/pdf/use-tool-result"
 import { Button } from "@/components/ui/button"
 import { getApiErrorMessage } from "@/i18n/api-error-message"
+import type { Locale } from "@/i18n/config"
 import { formatMessage } from "@/i18n/format"
 import type {
   ApiErrorDictionary,
@@ -62,11 +64,13 @@ const numberInputClassName = cn(
 )
 
 export function SplitPdfWorkspace({
+  lang,
   dict,
   validation,
   apiErrors,
   workspaceCommon,
 }: {
+  lang: Locale
   dict: SplitWorkspaceCopy
   validation: ValidationDictionary
   apiErrors: ApiErrorDictionary
@@ -507,6 +511,10 @@ export function SplitPdfWorkspace({
             count: MAX_SPLIT_RANGES,
           }),
         ]}
+      />
+      <FilesHandlingLink
+        lang={lang}
+        label={workspaceCommon.filesHandlingLink}
       />
 
       <AnimatePresence initial={false}>

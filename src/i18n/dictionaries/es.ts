@@ -24,6 +24,8 @@ const es: Dictionary = {
   },
   footer: {
     attribution: "— un proyecto de portafolio.",
+    privacyLink: "Privacidad",
+    termsLink: "Términos",
   },
   home: {
     hero: {
@@ -205,6 +207,84 @@ const es: Dictionary = {
         workbookFallback: "No se pudo leer el libro de cálculo.",
       },
     },
+    privacy: {
+      title: "Privacidad — MyPDF",
+      description:
+        "Cómo maneja MyPDF tus archivos: qué se sube, qué permanece en tu navegador y qué se registra.",
+      h1: "Privacidad",
+      intro:
+        "Esta página describe cómo MyPDF maneja realmente tus archivos hoy. Es un resumen de producto en lenguaje sencillo, no un sustituto de revisión legal — si necesitas una política de privacidad formal para un despliegue real, hazla revisar por un abogado.",
+      sections: [
+        {
+          heading: "Qué herramientas suben tu archivo",
+          paragraphs: [
+            "Convertir a PDF se ejecuta completamente en tu navegador. Tu archivo nunca se sube — se lee, se convierte y se genera un PDF descargable en tu propio dispositivo.",
+            "Combinar PDF, Dividir PDF y Convertir desde PDF suben tu archivo al servidor de esta aplicación para poder procesarlo. El archivo se envía solo durante esa única solicitud.",
+          ],
+        },
+        {
+          heading: "Cómo se manejan los archivos procesados en el servidor",
+          paragraphs: [
+            "Los archivos subidos a Combinar, Dividir o Convertir desde PDF se mantienen en memoria solo durante la solicitud que los procesa. No se escriben en una base de datos, almacenamiento de objetos ni disco, y no se conservan intencionalmente en ningún lugar después de enviar la respuesta.",
+          ],
+        },
+        {
+          heading: "Límites configurados",
+          paragraphs: [
+            "Combinar acepta hasta 10 archivos, cada uno de hasta 4 MB, con la subida combinada limitada a 4 MB y cada PDF limitado a 500 páginas.",
+            "Dividir acepta un PDF de hasta 4 MB y hasta 500 páginas, y hasta 50 rangos de salida por solicitud.",
+            "Convertir desde PDF acepta un PDF de hasta 4 MB y hasta 100 páginas, ya que la extracción de texto y la generación de documentos consumen más recursos por página.",
+            "Estos límites existen porque esta aplicación se ejecuta en funciones serverless con un tope estricto de tamaño de solicitud y un tiempo de ejecución acotado, no como una restricción arbitraria.",
+          ],
+        },
+        {
+          heading: "Qué se registra",
+          paragraphs: [
+            "Las operaciones procesadas en el servidor registran una entrada de diagnóstico estructurada: el tipo de operación, cuánto tardó, si tuvo éxito o falló, un código de error cuando corresponde, el tamaño en bytes de entrada y el número de páginas. Los nombres de archivo y el contenido del documento nunca se registran.",
+          ],
+        },
+        {
+          heading: "Fidelidad de la conversión de Office",
+          paragraphs: [
+            "Convertir desde PDF es extracción de texto de mejor esfuerzo, no una conversión fiel al diseño original — las fuentes, la posición exacta, los formularios, las anotaciones, los gráficos y las tablas complejas no se reproducen, y las páginas escaneadas o solo con imágenes no son compatibles. Las conversiones de formatos de Office en Convertir a PDF también son de mejor esfuerzo y pueden perder fidelidad de diseño o formato, o fallar con contenido no compatible.",
+          ],
+        },
+      ],
+    },
+    terms: {
+      title: "Términos — MyPDF",
+      description:
+        "Los términos prácticos de usar las herramientas de conversión de archivos de MyPDF.",
+      h1: "Términos",
+      intro:
+        "MyPDF es un proyecto de portafolio ofrecido tal cual, sin sistema de cuentas ni garantía de nivel de servicio. Esta página es un resumen en lenguaje sencillo, no un documento legal — no sustituye una revisión legal.",
+      sections: [
+        {
+          heading: "Sin cuenta, sin garantía",
+          paragraphs: [
+            "MyPDF no requiere una cuenta y no ofrece ninguna garantía de disponibilidad o corrección. Las herramientas se proporcionan tal cual; verifica los resultados importantes antes de confiar en ellos.",
+          ],
+        },
+        {
+          heading: "Tu responsabilidad sobre el contenido subido",
+          paragraphs: [
+            "Eres responsable de los archivos que subes a Combinar, Dividir o Convertir desde PDF, y de tener el derecho de procesarlos. No subas archivos que no tengas permiso de procesar.",
+          ],
+        },
+        {
+          heading: "Cómo se usan tus archivos",
+          paragraphs: [
+            "Los archivos subidos se usan únicamente para realizar la operación solicitada y se mantienen en memoria durante esa solicitud — consulta la página de Privacidad para más detalles sobre qué se conserva o registra y qué no.",
+          ],
+        },
+        {
+          heading: "Conversión de mejor esfuerzo",
+          paragraphs: [
+            "Las conversiones de formatos de Office (tanto hacia como desde PDF) son de mejor esfuerzo y pueden perder diseño, formato o contenido no compatible, o fallar directamente en documentos fuera del subconjunto soportado.",
+          ],
+        },
+      ],
+    },
     convertFrom: {
       title: "Convertir desde PDF — Word, PowerPoint, Excel, HTML, Markdown",
       description:
@@ -325,6 +405,7 @@ const es: Dictionary = {
       maxPages: "Hasta {count} páginas",
       maxRanges: "Hasta {count} rangos",
     },
+    filesHandlingLink: "Cómo manejamos tus archivos",
     result: {
       heading: "Resultado",
       filenameAndSize: "{name} · {size}",

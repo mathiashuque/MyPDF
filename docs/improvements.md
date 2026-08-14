@@ -144,6 +144,8 @@ The localized layout defines `metadataBase`, but the build still warns that it i
 
 Add an assertion for canonical URLs, language alternates, sitemap URLs, Open Graph images, and Twitter images for both locales.
 
+**Resolution status (2026-08-14):** Fixed. The actual cause was more specific than "no `metadataBase` at all": `opengraph-image.tsx` and `twitter-image.tsx` live at `src/app` (above the `[lang]` segment), and Next resolves their absolute image URLs using the metadata of the segment the convention files themselves belong to, not the metadata of whichever page references them. `[lang]/layout.tsx`'s `metadataBase` never applied to them, even though it was set correctly for its own pages. Added a thin `src/app/layout.tsx` (no `<html>`/`<body>` — those stay in `[lang]/layout.tsx` and `not-found.tsx`) that sets `metadataBase` once at the true root so every segment, including the image convention files, inherits it. Verified: `npm run build` with a real `NEXT_PUBLIC_SITE_URL` no longer emits the warning, and canonical/OG/Twitter URLs on `/en`, `/es`, and a nested route (`/es/split-pdf`) all consistently use the same base with correct per-locale `og:locale`.
+
 ### 11. Add privacy and terms pages
 
 The product correctly distinguishes local browser conversion from short-lived server processing in its copy, but there is no dedicated privacy or terms route even though both appear in the original project plan.
@@ -157,6 +159,8 @@ Add concise pages that state:
 - That best-effort Office conversion can lose layout and unsupported content.
 
 Link these pages from the footer and upload workspaces. Review the final language for the actual deployment; product copy is not a substitute for legal review.
+
+**Resolution status (2026-08-14):** Added `src/app/[lang]/privacy/page.tsx` and `src/app/[lang]/terms/page.tsx`, localized through the typed dictionary system (`Dictionary["pages"]["privacy" | "terms"]`), covering all of the points above with numbers sourced from `src/lib/pdf/limits.ts` and the diagnostics fields in `src/lib/server/pdf/diagnostics.ts`. Linked from `footer.tsx` (both locales) and, as a small "how we handle your files" link next to the existing limits note, from the three server-backed workspaces (Merge, Split, Convert from PDF). No analytics claims are made because none exist. Both pages carry an explicit "not a substitute for legal review" note rather than presenting the copy as a compliance artifact.
 
 ## P2 — Maintainability and product growth
 
@@ -187,6 +191,8 @@ Update documentation with:
 - A fixture guide explaining how to add safe regression documents.
 
 Pin the supported Node version with `engines`, `.nvmrc`, or an equivalent file so local development matches CI's Node version.
+
+**Resolution status (2026-08-14):** `README.md` now has an architecture summary, a per-tool capability table (input/output, processing location, size limit, fidelity notes, status), environment setup (`NEXT_PUBLIC_SITE_URL`, Node 24), validation commands, deployment notes (Vercel's ~4.5 MB request body ceiling and why `MAX_REQUEST_BYTES` is set where it is), a bundle-budget convention, and fixtures guidance (also split out to `docs/fixtures.md`). `docs/plan.md` now opens with a status note distinguishing it as the original aspirational plan, pointing to `README.md` and this document for current state, rather than being rewritten. `package.json`'s `"engines": { "node": ">=24" }` and `.nvmrc` (`24`) already matched CI's Node 24 from an earlier phase — verified, not re-added.
 
 ### 14. Expand the tool set in low-risk increments
 

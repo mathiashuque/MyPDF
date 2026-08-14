@@ -1,5 +1,7 @@
 # PDF Tools Web App — Project Plan
 
+> **Status note:** this is the original project-planning document, written before implementation began. It describes the intended direction and a broad long-term tool portfolio; it is **not** a record of current state. Most of it remains aspirational/future-facing rather than built. For what is actually implemented today, see `README.md` (architecture, tool capability table, environment/deployment) and `docs/improvements.md` (current baseline and prioritized follow-up work). Only four tools — Merge, Split, Convert to PDF, and Convert from PDF — are implemented; everything else described below (rotate, watermark, page numbers, OCR, compression, additional portfolio categories, etc.) is future scope.
+
 ## 1. Project Overview
 
 This project is a modern web application inspired by the product structure and user experience of **iLovePDF**, built with **Next.js** and **Tailwind CSS**.

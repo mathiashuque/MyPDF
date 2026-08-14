@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { AnimatePresence, motion } from "motion/react"
 import {
   AlertCircle,
@@ -20,6 +21,8 @@ import {
 } from "@/components/motion/variants"
 import { Button } from "@/components/ui/button"
 import { formatMessage } from "@/i18n/format"
+import type { Locale } from "@/i18n/config"
+import { localizePath } from "@/i18n/config"
 import type { ResultCopy } from "@/i18n/dictionaries/types"
 import { cn } from "@/lib/utils"
 
@@ -346,6 +349,28 @@ export function LimitsNote({
     <p className="text-muted-foreground text-xs">
       <span className="font-medium">{heading}:</span> {items.join(" · ")}
     </p>
+  )
+}
+
+/**
+ * Small link to the privacy page, shown next to `LimitsNote` on the three
+ * server-backed workspaces (Merge, Split, Convert from PDF) so users can
+ * see how their upload is handled without leaving the tool.
+ */
+export function FilesHandlingLink({
+  lang,
+  label,
+}: {
+  lang: Locale
+  label: string
+}) {
+  return (
+    <Link
+      href={localizePath(lang, "/privacy")}
+      className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4"
+    >
+      {label}
+    </Link>
   )
 }
 

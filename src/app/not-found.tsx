@@ -1,16 +1,14 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 
-import { siteConfig } from "@/config/site"
-
 /**
  * Root-level not-found. Unmatched paths outside the `[lang]` segment (e.g.
- * anything above the locale prefix) render this instead of a locale page,
- * so it needs its own metadataBase — it does not inherit `[lang]/layout`'s
- * generateMetadata, since `[lang]` never matches.
+ * anything above the locale prefix) render this instead of a locale page.
+ * It does not inherit `[lang]/layout`'s generateMetadata, since `[lang]`
+ * never matches, but it does inherit `metadataBase` from the true root
+ * `src/app/layout.tsx`, which sits above both this file and `[lang]`.
  */
 export const metadata: Metadata = {
-  metadataBase: siteConfig.url,
   title: "Page not found",
   robots: { index: false, follow: false },
 }

@@ -11,6 +11,7 @@ import {
   AlertPanel,
   DropSurface,
   FileCard,
+  FilesHandlingLink,
   LimitsNote,
   ResultPanel,
   type WorkspaceStatus,
@@ -21,6 +22,7 @@ import {
 } from "@/components/pdf/use-tool-result"
 import { Button } from "@/components/ui/button"
 import { getApiErrorMessage } from "@/i18n/api-error-message"
+import type { Locale } from "@/i18n/config"
 import { formatMessage } from "@/i18n/format"
 import type {
   ApiErrorDictionary,
@@ -49,12 +51,14 @@ function baseFileName(fileName: string): string {
 }
 
 export function ConvertFromPdfWorkspace({
+  lang,
   dict,
   formats,
   validation,
   apiErrors,
   workspaceCommon,
 }: {
+  lang: Locale
   dict: ConvertFromWorkspaceCopy
   formats: Record<ConvertFromFormat, ConvertFromFormatCopy>
   validation: ValidationDictionary
@@ -265,6 +269,10 @@ export function ConvertFromPdfWorkspace({
             count: MAX_CONVERT_FROM_PAGE_COUNT,
           }),
         ]}
+      />
+      <FilesHandlingLink
+        lang={lang}
+        label={workspaceCommon.filesHandlingLink}
       />
 
       <AnimatePresence initial={false}>
