@@ -1,9 +1,11 @@
 "use client"
 
+import Link from "next/link"
 import { AnimatePresence, motion } from "motion/react"
 import {
   AlertCircle,
   CheckCircle2,
+  Download,
   Info,
   Loader2,
   UploadCloud,
@@ -17,6 +19,11 @@ import {
   listItem,
   snapTransition,
 } from "@/components/motion/variants"
+import { Button } from "@/components/ui/button"
+import { formatMessage } from "@/i18n/format"
+import type { Locale } from "@/i18n/config"
+import { localizePath } from "@/i18n/config"
+import type { ResultCopy } from "@/i18n/dictionaries/types"
 import { cn } from "@/lib/utils"
 
 export type WorkspaceStatus =
@@ -219,6 +226,69 @@ export function NotePanel({ messages }: { messages: string[] }) {
 }
 
 /**
+ * Retained-result display shown once a workspace has produced output. The
+ * blob and its object URL stay alive (owned by `useToolResult`) so the
+ * "Download" button here re-triggers a download from the same URL rather
+ * than a synthetic click-then-revoke — the user can download again as many
+ * times as they like until they clear or replace the result.
+ */
+export function ResultPanel({
+  copy,
+  filename,
+  formattedSize,
+  onDownload,
+  onClear,
+  onProcessAnother,
+}: {
+  copy: ResultCopy
+  filename: string
+  formattedSize: string
+  onDownload: () => void
+  onClear: () => void
+  onProcessAnother: () => void
+}) {
+  return (
+    <motion.div
+      layout
+      variants={disclosure}
+      initial="hidden"
+      animate="visible"
+      exit="exit"
+      transition={baseTransition}
+      className="border-border bg-surface-raised shadow-card flex flex-col gap-3 rounded-xl border p-3.5"
+    >
+      <div className="min-w-0">
+        <p className="text-muted-foreground text-xs font-medium">
+          {copy.heading}
+        </p>
+        <p className="truncate text-sm font-medium">
+          {formatMessage(copy.filenameAndSize, {
+            name: filename,
+            size: formattedSize,
+          })}
+        </p>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="tool" size="sm" onClick={onDownload}>
+          <Download aria-hidden /> {copy.downloadButton}
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={onClear}>
+          {copy.clearButton}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onProcessAnother}
+        >
+          {copy.processAnotherButton}
+        </Button>
+      </div>
+    </motion.div>
+  )
+}
+
+/**
  * Indeterminate activity bar for the processing state. The API reports no
  * real progress, so this signals "working", while the live region below
  * carries the actual announcement.
@@ -257,6 +327,52 @@ const STATUS_TONE = {
   success: "text-success",
   error: "text-destructive",
 } as const
+
+/**
+ * Persistent, non-blocking note listing the operational limits that apply to
+ * a workspace (max file size, page count, etc). Distinct from `AlertPanel`
+ * (blocking errors) and `NotePanel` (warnings) — this is calm, muted
+ * reference text, always visible near the workspace controls. Callers supply
+ * already-formatted, already-localized lines; the component renders no
+ * numbers of its own.
+ */
+export function LimitsNote({
+  heading,
+  items,
+}: {
+  heading: string
+  items: string[]
+}) {
+  if (items.length === 0) return null
+
+  return (
+    <p className="text-muted-foreground text-xs">
+      <span className="font-medium">{heading}:</span> {items.join(" · ")}
+    </p>
+  )
+}
+
+/**
+ * Small link to the privacy page, shown next to `LimitsNote` on the three
+ * server-backed workspaces (Merge, Split, Convert from PDF) so users can
+ * see how their upload is handled without leaving the tool.
+ */
+export function FilesHandlingLink({
+  lang,
+  label,
+}: {
+  lang: Locale
+  label: string
+}) {
+  return (
+    <Link
+      href={localizePath(lang, "/privacy")}
+      className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4"
+    >
+      {label}
+    </Link>
+  )
+}
 
 /**
  * The workspace action bar: primary action plus a permanently mounted live

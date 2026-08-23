@@ -24,6 +24,8 @@ const en: Dictionary = {
   },
   footer: {
     attribution: "— a portfolio project.",
+    privacyLink: "Privacy",
+    termsLink: "Terms",
   },
   home: {
     hero: {
@@ -123,6 +125,9 @@ const en: Dictionary = {
         statusError: "Merging failed. Review the errors below and try again.",
         errorFallback:
           "The PDFs could not be merged. Please check the selected files.",
+        combinedSizeUsage: "{used} of {max} used",
+        combinedSizeExceeded:
+          "Selected files total {used}, over the {max} combined limit. Remove some files to continue.",
       },
     },
     split: {
@@ -191,6 +196,84 @@ const en: Dictionary = {
         errorFallback: "The file could not be converted.",
         workbookFallback: "The workbook could not be read.",
       },
+    },
+    privacy: {
+      title: "Privacy — MyPDF",
+      description:
+        "How MyPDF handles your files: what is uploaded, what stays in your browser, and what is logged.",
+      h1: "Privacy",
+      intro:
+        "This page describes how MyPDF actually handles your files today. It is a plain-language product summary, not a substitute for legal review — if you need a formal privacy policy for a real deployment, have it reviewed by counsel.",
+      sections: [
+        {
+          heading: "Which tools upload your file",
+          paragraphs: [
+            "Convert to PDF runs entirely in your browser. Your file is never uploaded — it is read, converted, and turned into a downloadable PDF on your own device.",
+            "Merge PDF, Split PDF, and Convert from PDF upload your file to this app's server so it can be processed. The file is sent only for the duration of that one request.",
+          ],
+        },
+        {
+          heading: "How server-processed files are handled",
+          paragraphs: [
+            "Files uploaded to Merge, Split, or Convert from PDF are held in memory only for the duration of the request that processes them. They are not written to a database, object storage, or disk, and are not intentionally retained anywhere after the response is sent.",
+          ],
+        },
+        {
+          heading: "Configured limits",
+          paragraphs: [
+            "Merge accepts up to 10 files, each up to 4 MB, with the combined upload capped at 4 MB and each PDF capped at 500 pages.",
+            "Split accepts one PDF up to 4 MB and up to 500 pages, and up to 50 output ranges per request.",
+            "Convert from PDF accepts one PDF up to 4 MB and up to 100 pages, since text extraction and document generation are more resource-intensive per page.",
+            "These limits exist because this app runs on serverless functions with a hard request-body ceiling and a bounded execution time, not as an arbitrary restriction.",
+          ],
+        },
+        {
+          heading: "What is logged",
+          paragraphs: [
+            "Server-backed operations record a structured diagnostic entry: the operation type, how long it took, whether it succeeded or failed, an error code when applicable, the input byte count, and the page count. Filenames and document content are never logged.",
+          ],
+        },
+        {
+          heading: "Office conversion fidelity",
+          paragraphs: [
+            "Convert from PDF is best-effort text extraction, not a layout-accurate conversion — fonts, exact positioning, forms, annotations, charts, and complex tables are not reproduced, and scanned or image-only pages are not supported. Office-format conversions in Convert to PDF are similarly best-effort and can lose layout or formatting fidelity, or fail on unsupported content.",
+          ],
+        },
+      ],
+    },
+    terms: {
+      title: "Terms — MyPDF",
+      description:
+        "The practical terms of using MyPDF's file conversion tools.",
+      h1: "Terms",
+      intro:
+        "MyPDF is a portfolio project offered as-is, without an account system or service-level guarantee. This page is a plain-language summary, not a legal document — it is not a substitute for legal review.",
+      sections: [
+        {
+          heading: "No account, no warranty",
+          paragraphs: [
+            "MyPDF does not require an account and does not offer any uptime or correctness guarantee. Tools are provided as-is; verify important results before relying on them.",
+          ],
+        },
+        {
+          heading: "Your responsibility for uploaded content",
+          paragraphs: [
+            "You are responsible for the files you upload to Merge, Split, or Convert from PDF, and for having the right to process them. Do not upload files you do not have permission to process.",
+          ],
+        },
+        {
+          heading: "How your files are used",
+          paragraphs: [
+            "Uploaded files are used only to perform the requested operation and are held in memory for the duration of that request — see the Privacy page for details on what is and is not retained or logged.",
+          ],
+        },
+        {
+          heading: "Best-effort conversion",
+          paragraphs: [
+            "Office format conversions (both to and from PDF) are best-effort and can lose layout, formatting, or unsupported content, or fail outright on documents outside the supported subset.",
+          ],
+        },
+      ],
     },
     convertFrom: {
       title: "Convert from PDF — Word, PowerPoint, Excel, HTML, Markdown",
@@ -302,6 +385,24 @@ const en: Dictionary = {
     fileSizeAndPage: "{size} · {count} page{plural}",
     removeFile: "Remove {name}",
     statusProcessingGeneric: "Processing…",
+    limits: {
+      heading: "Limits",
+      maxFileSize: "Max {size} per file",
+      maxCombinedSize: "Max {size} combined",
+      maxFiles: "Up to {count} files",
+      maxPages: "Up to {count} pages",
+      maxRanges: "Up to {count} ranges",
+    },
+    filesHandlingLink: "How we handle your files",
+    result: {
+      heading: "Result",
+      filenameAndSize: "{name} · {size}",
+      downloadButton: "Download",
+      clearButton: "Clear result",
+      processAnotherButton: "Process another file",
+      cancelButton: "Cancel",
+      statusCancelled: "Cancelled.",
+    },
   },
   apiErrors: {
     invalid_content_type:

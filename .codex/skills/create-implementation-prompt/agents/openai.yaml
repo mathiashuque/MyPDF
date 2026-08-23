@@ -1,4 +1,0 @@
-interface:
-  display_name: "Create Implementation Prompt"
-  short_description: "Write clear, implementation-ready prompts for engineering work."
-  default_prompt: "Create an implementation-ready prompt for this feature or task."

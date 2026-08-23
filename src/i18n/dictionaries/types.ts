@@ -41,6 +41,20 @@ export type PageCopy = {
   intro: string[]
 }
 
+/** One heading + body-paragraphs block on the privacy/terms pages. */
+export type LegalSection = {
+  heading: string
+  paragraphs: string[]
+}
+
+export type LegalPageCopy = {
+  title: string
+  description: string
+  h1: string
+  intro: string
+  sections: LegalSection[]
+}
+
 export type ConverterCopy = {
   label: string
   description: string
@@ -78,6 +92,40 @@ export type WorkspaceCommon = {
   fileSizeAndPage: string
   removeFile: string
   statusProcessingGeneric: string
+  limits: LimitsCopy
+  result: ResultCopy
+  /** Link near the limits note on server-backed workspaces, pointing to /privacy. */
+  filesHandlingLink: string
+}
+
+/**
+ * Copy for the shared `ResultPanel` primitive — retained-result display,
+ * manual re-download, clear, and "process another" actions — plus the
+ * neutral "cancelled" status shown when a user aborts an in-flight
+ * server-backed request. Shared across all four workspaces.
+ */
+export type ResultCopy = {
+  heading: string
+  filenameAndSize: string
+  downloadButton: string
+  clearButton: string
+  processAnotherButton: string
+  cancelButton: string
+  statusCancelled: string
+}
+
+/**
+ * Copy for the reusable `LimitsNote` primitive. Each workspace assembles its
+ * own subset of these templated lines (via `formatMessage`) from the numeric
+ * constants that actually apply to it — never hardcoded numbers in copy.
+ */
+export type LimitsCopy = {
+  heading: string
+  maxFileSize: string
+  maxCombinedSize: string
+  maxFiles: string
+  maxPages: string
+  maxRanges: string
 }
 
 export type MergeWorkspaceCopy = {
@@ -93,6 +141,8 @@ export type MergeWorkspaceCopy = {
   statusSuccess: string
   statusError: string
   errorFallback: string
+  combinedSizeUsage: string
+  combinedSizeExceeded: string
 }
 
 export type SplitWorkspaceCopy = {
@@ -178,6 +228,8 @@ export type Dictionary = {
   }
   footer: {
     attribution: string
+    privacyLink: string
+    termsLink: string
   }
   home: {
     hero: {
@@ -209,6 +261,8 @@ export type Dictionary = {
     split: PageCopy & { workspace: SplitWorkspaceCopy }
     convertTo: PageCopy & { workspace: ConvertToWorkspaceCopy }
     convertFrom: PageCopy & { workspace: ConvertFromWorkspaceCopy }
+    privacy: LegalPageCopy
+    terms: LegalPageCopy
   }
   converters: Record<
     "jpeg" | "html" | "markdown" | "docx" | "xlsx" | "pptx",

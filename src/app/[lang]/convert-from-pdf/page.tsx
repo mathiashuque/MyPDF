@@ -41,10 +41,12 @@ export default async function ConvertFromPdfPage({ params }: PageProps) {
       intro={copy.intro}
     >
       <ConvertFromPdfWorkspace
+        lang={lang}
         dict={copy.workspace}
         formats={dict.convertFromFormats}
         validation={dict.validation}
         apiErrors={dict.apiErrors}
+        workspaceCommon={dict.workspaceCommon}
       />
     </ToolShell>
   )

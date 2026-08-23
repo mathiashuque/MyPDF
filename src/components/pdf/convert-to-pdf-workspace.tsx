@@ -13,20 +13,27 @@ import {
   DropSurface,
   FieldLabel,
   FileCard,
+  LimitsNote,
   NotePanel,
+  ResultPanel,
   SectionLabel,
   type WorkspaceStatus,
 } from "@/components/pdf/workspace-ui"
+import {
+  triggerDownload,
+  useToolResult,
+} from "@/components/pdf/use-tool-result"
 import { Button } from "@/components/ui/button"
 import { formatMessage } from "@/i18n/format"
 import type {
   ConverterCopy,
   ConvertToWorkspaceCopy,
   ValidationDictionary,
+  WorkspaceCommon,
 } from "@/i18n/dictionaries/types"
 import type { ConversionResult } from "@/lib/convert/blocks"
 import { toPdfFileName } from "@/lib/convert/filename"
-import { convertJpegsToPdf, type JpegPageSize } from "@/lib/convert/jpeg-to-pdf"
+import type { JpegPageSize } from "@/lib/convert/jpeg-to-pdf"
 import {
   CONVERTER_ORDER,
   CONVERTERS,
@@ -67,11 +74,13 @@ async function runConversion(
   xlsxState: { loaded: LoadedWorkbook | null; sheetName: string | null }
 ): Promise<ConversionResult> {
   switch (format) {
-    case "jpeg":
+    case "jpeg": {
+      const { convertJpegsToPdf } = await import("@/lib/convert/jpeg-to-pdf")
       return convertJpegsToPdf(
         jpegFiles.map((entry) => entry.file),
         jpegPageSize
       )
+    }
     case "html": {
       const { convertHtmlToPdf } = await import("@/lib/convert/html-pdf")
       return convertHtmlToPdf(file)
@@ -107,10 +116,12 @@ export function ConvertToPdfWorkspace({
   dict,
   converters,
   validation,
+  workspaceCommon,
 }: {
   dict: ConvertToWorkspaceCopy
   converters: Record<ConverterId, ConverterCopy>
   validation: ValidationDictionary
+  workspaceCommon: WorkspaceCommon
 }) {
   const [format, setFormat] = useState<ConverterId>("jpeg")
   const [file, setFile] = useState<File | null>(null)
@@ -126,6 +137,7 @@ export function ConvertToPdfWorkspace({
   const listHeadingId = useId()
   const sheetSelectId = useId()
   const pageSizeId = useId()
+  const { result, setToolResult, clearResult } = useToolResult()
 
   const meta = CONVERTERS[format]
   const metaCopy = converters[format]
@@ -138,8 +150,9 @@ export function ConvertToPdfWorkspace({
     setXlsxSheetName(null)
     setErrors([])
     setWarnings([])
+    clearResult()
     setStatus("idle")
-  }, [])
+  }, [clearResult])
 
   const selectFormat = useCallback(
     (nextFormat: ConverterId) => {
@@ -292,14 +305,8 @@ export function ConvertToPdfWorkspace({
         format === "jpeg"
           ? "images.pdf"
           : toPdfFileName((sourceFile as File).name)
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement("a")
-      link.href = url
-      link.download = downloadName
-      document.body.appendChild(link)
-      link.click()
-      link.remove()
-      URL.revokeObjectURL(url)
+      const url = setToolResult(blob, downloadName)
+      triggerDownload(url, downloadName)
       setWarnings(result.warnings)
       setStatus("success")
     } catch (error) {
@@ -315,6 +322,7 @@ export function ConvertToPdfWorkspace({
     xlsxWorkbook,
     xlsxSheetName,
     dict.errorFallback,
+    setToolResult,
   ])
 
   const statusMessage = useMemo(() => {
@@ -555,6 +563,28 @@ export function ConvertToPdfWorkspace({
       <AlertPanel messages={errors} />
 
       <NotePanel messages={status === "success" ? warnings : []} />
+
+      <LimitsNote
+        heading={workspaceCommon.limits.heading}
+        items={[
+          formatMessage(workspaceCommon.limits.maxFileSize, {
+            size: formatFileSize(meta.maxSizeBytes),
+          }),
+        ]}
+      />
+
+      <AnimatePresence initial={false}>
+        {result && (
+          <ResultPanel
+            copy={workspaceCommon.result}
+            filename={result.filename}
+            formattedSize={formatFileSize(result.size)}
+            onDownload={() => triggerDownload(result.url, result.filename)}
+            onClear={clearResult}
+            onProcessAnother={resetSelection}
+          />
+        )}
+      </AnimatePresence>
 
       <ActionBar status={status} message={statusMessage}>
         <Button

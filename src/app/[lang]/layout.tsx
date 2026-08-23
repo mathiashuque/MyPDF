@@ -33,7 +33,6 @@ export async function generateMetadata({
   const dict = await getDictionary(lang)
 
   return {
-    metadataBase: siteConfig.url,
     title: {
       default: dict.meta.homeTitle,
       template: `%s | ${siteConfig.name}`,

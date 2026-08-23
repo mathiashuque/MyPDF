@@ -1,4 +1,0 @@
-interface:
-  display_name: "Run Project CI"
-  short_description: "Run the repository CI checks locally."
-  default_prompt: "Use $run-project-ci to run this repository’s CI checks."

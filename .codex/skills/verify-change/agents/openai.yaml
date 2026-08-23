@@ -1,4 +1,0 @@
-interface:
-  display_name: "Verify Change"
-  short_description: "Run focused checks and report evidence for code changes."
-  default_prompt: "Verify this change with the most relevant checks and report the results."

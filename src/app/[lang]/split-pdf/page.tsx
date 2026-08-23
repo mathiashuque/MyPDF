@@ -36,9 +36,11 @@ export default async function SplitPdfPage({ params }: PageProps) {
   return (
     <ToolShell tool="split" icon={Split} heading={copy.h1} intro={copy.intro}>
       <SplitPdfWorkspace
+        lang={lang}
         dict={copy.workspace}
         validation={dict.validation}
         apiErrors={dict.apiErrors}
+        workspaceCommon={dict.workspaceCommon}
       />
     </ToolShell>
   )
