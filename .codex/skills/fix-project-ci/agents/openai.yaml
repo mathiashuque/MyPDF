@@ -1,4 +1,0 @@
-interface:
-  display_name: "Fix Project CI"
-  short_description: "Diagnose and repair failures from project CI."
-  default_prompt: "Use $fix-project-ci to diagnose and fix this CI failure."

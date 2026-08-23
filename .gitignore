@@ -21,3 +21,11 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 .vercel
+
+# private project notes and local tooling
+/docs/
+/.claude/
+/.codex/
+/AGENTS.md
+/CLAUDE.md
+/$SCRATCH/
