@@ -24,6 +24,7 @@ const en: Dictionary = {
   },
   footer: {
     attribution: "— a portfolio project.",
+    builtBy: "Built by",
     privacyLink: "Privacy",
     termsLink: "Terms",
   },
