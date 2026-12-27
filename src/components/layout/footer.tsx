@@ -19,7 +19,15 @@ export function Footer({ lang, dict }: { lang: Locale; dict: Dictionary }) {
               <span className="text-foreground font-semibold">
                 {siteConfig.name}
               </span>{" "}
-              {dict.footer.attribution}
+              {dict.footer.attribution} {dict.footer.builtBy}{" "}
+              <a
+                href="https://mathiashuque.dev"
+                target="_blank"
+                rel="noopener"
+                className="text-foreground font-medium underline-offset-4 hover:underline"
+              >
+                mathiashuque.dev
+              </a>
             </p>
           </div>
           <nav className="text-muted-foreground flex items-center gap-4 text-sm">

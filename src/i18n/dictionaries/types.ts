@@ -228,6 +228,7 @@ export type Dictionary = {
   }
   footer: {
     attribution: string
+    builtBy: string
     privacyLink: string
     termsLink: string
   }

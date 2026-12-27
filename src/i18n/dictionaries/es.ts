@@ -24,6 +24,7 @@ const es: Dictionary = {
   },
   footer: {
     attribution: "— un proyecto de portafolio.",
+    builtBy: "Hecho por",
     privacyLink: "Privacidad",
     termsLink: "Términos",
   },
